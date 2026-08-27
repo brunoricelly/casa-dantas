@@ -8,6 +8,7 @@ const PAGE_SIZE = 24;
 
 export type Product = {
   id: string;
+  link?: string;
   name: string;
   category: string;
   image: string;
@@ -63,6 +64,11 @@ export default function ProductCatalog({ products: initialProducts = [], initial
   const [error, setError] = useState('');
   const [cart, setCart] = useState<Product[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [siteOrigin, setSiteOrigin] = useState('');
+
+  useEffect(() => {
+    setSiteOrigin(window.location.origin);
+  }, []);
 
   const visibleProducts = useMemo(() => {
     if (apiMode) return products;
@@ -195,6 +201,10 @@ export default function ProductCatalog({ products: initialProducts = [], initial
       )
     : '';
 
+  const selectedCatalogLink = selectedProduct?.link && siteOrigin
+    ? new URL(selectedProduct.link, siteOrigin).toString()
+    : '';
+
   return (
     <>
       <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
@@ -316,7 +326,15 @@ export default function ProductCatalog({ products: initialProducts = [], initial
                       {product.specs}
                     </p>
 
-                    <div className="mt-5 flex items-center justify-end">
+                    <div className="mt-5 flex items-center justify-between gap-3">
+                      {product.link && (
+                        <a
+                          href={product.link}
+                          className="text-sm font-black text-dantas-blue hover:underline"
+                        >
+                          Ver produto
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => addToCart(product)}
@@ -407,6 +425,15 @@ export default function ProductCatalog({ products: initialProducts = [], initial
               <p className="mt-5 whitespace-pre-line text-base leading-8 text-slate-600">
                 {selectedProduct.specs}
               </p>
+
+              {selectedCatalogLink && (
+                <div className="mt-5 rounded-2xl bg-blue-50 p-4">
+                  <p className="text-sm font-bold text-slate-700">Link direto deste produto</p>
+                  <a href={selectedCatalogLink} className="mt-1 block break-all text-sm font-black text-dantas-blue hover:underline">
+                    {selectedCatalogLink}
+                  </a>
+                </div>
+              )}
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <button

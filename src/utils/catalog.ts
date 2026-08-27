@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { products as fallbackProducts } from '@/data/products';
 import { db } from '../db';
 import { productImages, products as schemaProducts } from '../db/schema';
@@ -8,6 +8,7 @@ const MAX_PAGE_SIZE = 48;
 
 export type CatalogProduct = {
   id: string;
+  link: string;
   name: string;
   category: string;
   image: string;
@@ -49,6 +50,7 @@ function normalizeLimit(value?: number) {
 function fallbackCatalog(limit?: number): CatalogProduct[] {
   const list = fallbackProducts.map((p) => ({
     id: p.id,
+    link: `/catalogo?ref=${encodeURIComponent(p.id)}`,
     name: p.name,
     category: p.category,
     image: '/placeholder.jpg',
@@ -72,14 +74,13 @@ function buildCatalogWhere(options: CatalogQueryOptions = {}) {
   }
 
   if (normalizedQuery) {
-    const search = `%${normalizedQuery}%`;
-
+    const normalizedSearch = `%${normalizedQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '')}%`;
     filters.push(
       or(
-        ilike(schemaProducts.nome, search),
-        ilike(schemaProducts.marca, search),
-        ilike(schemaProducts.codigo, search),
-        ilike(schemaProducts.especificacoes, search)
+        ilike(schemaProducts.codigo, `%${normalizedQuery}%`),
+        sql`translate(lower(coalesce(${schemaProducts.nome}, '')), 'áàãâäéèêëíìîïóòõôöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') LIKE ${normalizedSearch}`,
+        sql`translate(lower(coalesce(${schemaProducts.marca}, '')), 'áàãâäéèêëíìîïóòõôöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') LIKE ${normalizedSearch}`,
+        sql`translate(lower(coalesce(${schemaProducts.especificacoes}, '')), 'áàãâäéèêëíìîïóòõôöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') LIKE ${normalizedSearch}`
       )!
     );
   }
@@ -100,6 +101,7 @@ function mapRowsWithImages(
 
     return {
       id: p.id.toString(),
+      link: `/catalogo/produto/${encodeURIComponent(p.codigo)}`,
       name: p.nome,
       category: p.categoria || 'Catálogo',
       image: images[0] || '/placeholder.jpg',
@@ -154,6 +156,31 @@ export async function getCatalogProducts(limit?: number): Promise<CatalogProduct
     console.error('Falha ao carregar produtos do banco. Usando vitrine demonstrativa.', error);
 
     return fallbackCatalog(limit);
+  }
+}
+
+export async function getCatalogProductByCode(codigo: string): Promise<CatalogProduct | null> {
+  const normalizedCode = codigo.trim();
+
+  if (!normalizedCode) return null;
+
+  try {
+    const rows = await db
+      .select()
+      .from(schemaProducts)
+      .where(and(eq(schemaProducts.visible, true), eq(schemaProducts.codigo, normalizedCode)))
+      .limit(1);
+    const product = rows[0];
+
+    if (!product) return null;
+
+    const imagesByProduct = await getImagesByProduct([product.id]);
+
+    return mapRowsWithImages([product], imagesByProduct)[0] || null;
+  } catch (error) {
+    console.error('Falha ao carregar produto individual do catálogo.', error);
+
+    return null;
   }
 }
 

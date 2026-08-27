@@ -1,0 +1,36 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProductCatalog from '@/components/ProductCatalog';
+import { getCatalogProductByCode } from '@/utils/catalog';
+
+export const prerender = false;
+
+const codigo = decodeURIComponent(Astro.params.codigo?.trim() || '');
+const product = await getCatalogProductByCode(codigo);
+
+if (!product || product.sku !== codigo) {
+  return Astro.redirect('/catalogo');
+}
+
+const canonical = `/catalogo/produto/${encodeURIComponent(product.sku)}`;
+---
+<BaseLayout
+  title={`${product.name} | Casa Dantas Quixadá`}
+  description={`${product.name} — Ref. ${product.sku}. Confira fotos e informações no catálogo Casa Dantas.`}
+  image={product.image}
+  canonical={canonical}
+>
+  <section class="bg-brand-radial py-14 sm:py-20">
+    <div class="container-page">
+      <a class="text-sm font-black text-dantas-blue hover:underline" href="/catalogo">← Voltar para a vitrine</a>
+      <span class="eyebrow mt-6">Produto selecionado</span>
+      <h1 class="mt-5 max-w-4xl text-4xl font-black tracking-tight text-dantas-navy sm:text-6xl">{product.name}</h1>
+      <p class="mt-4 text-lg font-bold text-slate-600">Ref: {product.sku}</p>
+    </div>
+  </section>
+  <section class="py-12 sm:py-14">
+    <div class="container-page">
+      <ProductCatalog client:load products={[product]} />
+    </div>
+  </section>
+</BaseLayout>
