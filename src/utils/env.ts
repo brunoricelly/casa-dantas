@@ -14,7 +14,13 @@ type EnvKey =
   | 'S3_PUBLIC_URL'
   | 'S3_ACCESS_KEY_ID'
   | 'S3_SECRET_ACCESS_KEY'
-  | 'S3_BUCKET';
+  | 'S3_BUCKET'
+  | 'R2_REGION'
+  | 'R2_ENDPOINT'
+  | 'R2_PUBLIC_URL'
+  | 'R2_ACCESS_KEY_ID'
+  | 'R2_SECRET_ACCESS_KEY'
+  | 'R2_BUCKET';
 
 function runtimeEnv(): Record<string, string | undefined> {
   // Eval keeps Vite/Astro from statically replacing process.env.KEY with an

@@ -1,62 +1,109 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { v4 as uuidv4 } from 'uuid';
+import sharp from 'sharp';
 import { getEnv } from './env';
 
 function cleanBaseUrl(url: string) {
   return url.replace(/\/$/, '');
 }
 
-function getExtension(originalName: string, mimetype: string) {
-  const byName = originalName.split('.').pop()?.replace(/[^a-z0-9]/gi, '').toLowerCase();
-  if (byName) return byName;
-
-  const byMime = mimetype.split('/').pop()?.replace(/[^a-z0-9]/gi, '').toLowerCase();
-  return byMime || 'bin';
+function getEnvValue(keys: string[]) {
+  for (const key of keys) {
+    const val = getEnv(key as any);
+    if (val) return val;
+  }
+  return '';
 }
 
-function requireEnv(key: Parameters<typeof getEnv>[0]) {
-  const value = getEnv(key);
+function requireStorageEnv(primary: string, alias: string) {
+  const value = getEnvValue([primary, alias]);
   if (!value) {
-    throw new Error(`${key} não configurado.`);
+    throw new Error(`${primary} ou ${alias} não configurado.`);
   }
   return value;
 }
 
-function createS3Client() {
-  const accessKeyId = requireEnv('S3_ACCESS_KEY_ID');
-  const secretAccessKey = requireEnv('S3_SECRET_ACCESS_KEY');
+function createClient() {
+  const accessKeyId = requireStorageEnv('R2_ACCESS_KEY_ID', 'S3_ACCESS_KEY_ID');
+  const secretAccessKey = requireStorageEnv('R2_SECRET_ACCESS_KEY', 'S3_SECRET_ACCESS_KEY');
+  const endpoint = requireStorageEnv('R2_ENDPOINT', 'S3_ENDPOINT');
+  const region = getEnvValue(['R2_REGION', 'S3_REGION']) || 'auto';
 
   return new S3Client({
-    region: getEnv('S3_REGION', 'auto'),
-    endpoint: requireEnv('S3_ENDPOINT'),
+    region,
+    endpoint,
     credentials: {
       accessKeyId,
       secretAccessKey,
     },
     forcePathStyle: true,
-    // Cloudflare R2 is S3-compatible, but older/newer AWS SDK defaults can add
-    // checksum headers that are not required for this upload flow. Keeping them
-    // opt-in avoids compatibility regressions during deploys.
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   });
 }
 
-export async function uploadImage(buffer: Buffer, mimetype: string, originalName: string) {
-  const bucket = getEnv('S3_BUCKET');
-  if (!bucket) throw new Error('S3_BUCKET não configurado.');
+const MAX_DIMENSION = 1200;
+const WEBP_QUALITY = 82;
 
-  const extension = getExtension(originalName, mimetype);
+export async function processAndOptimizeImage(
+  buffer: Buffer,
+  originalName: string,
+  mimetype: string
+): Promise<{ data: Buffer; mimetype: string; extension: string }> {
+  try {
+    const optimized = await sharp(buffer, { failOn: 'none' })
+      .rotate() // Auto-orienta com base no EXIF da câmera/celular
+      .resize({
+        width: MAX_DIMENSION,
+        height: MAX_DIMENSION,
+        fit: 'inside', // Preserva a proporção original exata, sem esticar nem cortar
+        withoutEnlargement: true, // Não aumenta imagens menores que 1200px
+      })
+      .webp({
+        quality: WEBP_QUALITY,
+        effort: 4,
+      })
+      .toBuffer();
+
+    return {
+      data: optimized,
+      mimetype: 'image/webp',
+      extension: 'webp',
+    };
+  } catch (error) {
+    console.warn('Falha ao converter/otimizar imagem com sharp. Usando buffer original:', error);
+    const byName = originalName.split('.').pop()?.replace(/[^a-z0-9]/gi, '').toLowerCase();
+    const byMime = mimetype.split('/').pop()?.replace(/[^a-z0-9]/gi, '').toLowerCase();
+    const ext = byName || byMime || 'bin';
+
+    return {
+      data: buffer,
+      mimetype: mimetype || 'application/octet-stream',
+      extension: ext,
+    };
+  }
+}
+
+export async function uploadImage(buffer: Buffer, mimetype: string, originalName: string) {
+  const bucket = requireStorageEnv('R2_BUCKET', 'S3_BUCKET');
+  const publicBaseUrl = requireStorageEnv('R2_PUBLIC_URL', 'S3_PUBLIC_URL');
+
+  const { data: finalBuffer, mimetype: finalMime, extension } = await processAndOptimizeImage(
+    buffer,
+    originalName,
+    mimetype
+  );
+
   const fileName = `catalogo/${uuidv4()}.${extension}`;
 
-  await createS3Client().send(new PutObjectCommand({
-    Bucket: bucket,
-    Key: fileName,
-    Body: buffer,
-    ContentType: mimetype || 'application/octet-stream',
-  }));
-
-  const publicBaseUrl = requireEnv('S3_PUBLIC_URL');
+  await createClient().send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: fileName,
+      Body: finalBuffer,
+      ContentType: finalMime,
+    })
+  );
 
   return `${cleanBaseUrl(publicBaseUrl)}/${fileName}`;
 }

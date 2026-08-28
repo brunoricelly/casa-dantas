@@ -2,9 +2,80 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { db } from '../../db';
 import { products } from '../../db/schema';
-import { desc } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
-const listaProdutos = await db.select().from(products).orderBy(desc(products.created_at));
+const url = Astro.url;
+const search = url.searchParams.get('q')?.trim() || '';
+const filtro = url.searchParams.get('filtro')?.trim() || 'todos'; // todos | com_imagem | pendentes | ocultos
+const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+const limit = 40;
+const offset = (page - 1) * limit;
+
+// Contadores globais
+const [totalCadastradoRow] = await db.select({ val: count() }).from(products);
+const [comImagemRow] = await db
+  .select({ val: count() })
+  .from(products)
+  .where(and(isNotNull(products.imagem_url), sql`${products.imagem_url} != ''`));
+const [semImagemRow] = await db
+  .select({ val: count() })
+  .from(products)
+  .where(or(isNull(products.imagem_url), sql`${products.imagem_url} = ''`));
+
+const totalCadastrado = Number(totalCadastradoRow?.val || 0);
+const totalComImagem = Number(comImagemRow?.val || 0);
+const totalSemImagem = Number(semImagemRow?.val || 0);
+
+// Construção de filtros da busca
+const whereConditions = [];
+
+if (filtro === 'com_imagem') {
+  whereConditions.push(and(isNotNull(products.imagem_url), sql`${products.imagem_url} != ''`));
+} else if (filtro === 'pendentes') {
+  whereConditions.push(or(isNull(products.imagem_url), sql`${products.imagem_url} = ''`));
+} else if (filtro === 'ocultos') {
+  whereConditions.push(eq(products.visible, false));
+}
+
+if (search) {
+  const searchPattern = `%${search}%`;
+  whereConditions.push(
+    or(
+      ilike(products.codigo, searchPattern),
+      ilike(products.nome, searchPattern),
+      ilike(products.marca, searchPattern),
+      ilike(products.categoria, searchPattern),
+      ilike(products.especificacoes, searchPattern)
+    )
+  );
+}
+
+const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+
+const [totalFilteredRow] = await db.select({ val: count() }).from(products).where(whereClause);
+const totalFiltered = Number(totalFilteredRow?.val || 0);
+const totalPages = Math.max(1, Math.ceil(totalFiltered / limit));
+
+const listaProdutos = await db
+  .select()
+  .from(products)
+  .where(whereClause)
+  .orderBy(desc(products.created_at))
+  .limit(limit)
+  .offset(offset);
+
+function buildPageUrl(targetPage: number) {
+  const p = new URLSearchParams(url.searchParams);
+  p.set('page', targetPage.toString());
+  return `/admin/produtos?${p.toString()}`;
+}
+
+function buildFiltroUrl(targetFiltro: string) {
+  const p = new URLSearchParams(url.searchParams);
+  p.set('filtro', targetFiltro);
+  p.delete('page');
+  return `/admin/produtos?${p.toString()}`;
+}
 ---
 
 <AdminLayout>
@@ -23,7 +94,7 @@ const listaProdutos = await db.select().from(products).orderBy(desc(products.cre
           </h2>
 
           <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Produtos sem preço, salvos no PostgreSQL e exibidos automaticamente no catálogo público.
+            Produtos cadastrados no PostgreSQL. Produtos com imagem aparecem automaticamente na vitrine e no WhatsApp.
           </p>
         </div>
 
@@ -36,38 +107,69 @@ const listaProdutos = await db.select().from(products).orderBy(desc(products.cre
       </div>
 
       <div class="mt-6 grid gap-4 sm:grid-cols-3">
-        <div class="rounded-3xl bg-blue-50 p-5">
-          <p class="text-sm font-bold text-slate-500">
+        <a href={buildFiltroUrl('todos')} class={`block rounded-3xl p-5 transition ${filtro === 'todos' ? 'bg-blue-100 ring-2 ring-blue-500' : 'bg-blue-50 hover:bg-blue-100/70'}`}>
+          <p class="text-sm font-bold text-slate-600">
             Total cadastrado
           </p>
-
           <p class="mt-2 text-3xl font-black text-dantas-blue">
-            {listaProdutos.length}
+            {totalCadastrado}
           </p>
-        </div>
+        </a>
 
-        <div class="rounded-3xl bg-red-50 p-5">
-          <p class="text-sm font-bold text-slate-500">
-            Com imagem
+        <a href={buildFiltroUrl('com_imagem')} class={`block rounded-3xl p-5 transition ${filtro === 'com_imagem' ? 'bg-emerald-100 ring-2 ring-emerald-500' : 'bg-emerald-50 hover:bg-emerald-100/70'}`}>
+          <p class="text-sm font-bold text-slate-600">
+            Publicados (com imagem)
           </p>
+          <p class="mt-2 text-3xl font-black text-emerald-700">
+            {totalComImagem}
+          </p>
+        </a>
 
-          <p class="mt-2 text-3xl font-black text-dantas-red">
-            {listaProdutos.filter((p) => Boolean(p.imagem_url)).length}
+        <a href={buildFiltroUrl('pendentes')} class={`block rounded-3xl p-5 transition ${filtro === 'pendentes' ? 'bg-amber-100 ring-2 ring-amber-500' : 'bg-amber-50 hover:bg-amber-100/70'}`}>
+          <p class="text-sm font-bold text-slate-600">
+            Pendentes de foto
           </p>
-        </div>
-
-        <div class="rounded-3xl bg-slate-50 p-5">
-          <p class="text-sm font-bold text-slate-500">
-            Último cadastro
+          <p class="mt-2 text-3xl font-black text-amber-600">
+            {totalSemImagem}
           </p>
-
-          <p class="mt-2 text-sm font-black text-dantas-navy">
-            {listaProdutos[0]?.nome || 'Nenhum produto'}
-          </p>
-        </div>
+        </a>
       </div>
     </section>
 
+    <!-- Barra de busca e filtros -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <form method="GET" action="/admin/produtos" class="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <input type="hidden" name="filtro" value={filtro} />
+        
+        <div class="relative flex-1">
+          <input
+            type="text"
+            name="q"
+            value={search}
+            placeholder="Buscar por código, nome, marca, categoria ou especificações..."
+            class="w-full rounded-full border border-slate-300 py-3 pl-5 pr-10 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+          {search && (
+            <a
+              href={`/admin/produtos?filtro=${filtro}`}
+              class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-slate-600"
+              title="Limpar busca"
+            >
+              ✕
+            </a>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          class="rounded-full bg-slate-900 px-6 py-3 text-sm font-black text-white transition hover:bg-slate-800"
+        >
+          Buscar
+        </button>
+      </form>
+    </section>
+
+    <!-- Tabela de Produtos -->
     <section class="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200">
@@ -76,27 +178,21 @@ const listaProdutos = await db.select().from(products).orderBy(desc(products.cre
               <th class="px-5 py-4 text-left text-xs font-black uppercase tracking-wider text-slate-500">
                 Imagem
               </th>
-
               <th class="px-5 py-4 text-left text-xs font-black uppercase tracking-wider text-slate-500">
                 Código
               </th>
-
               <th class="px-5 py-4 text-left text-xs font-black uppercase tracking-wider text-slate-500">
                 Nome
               </th>
-
               <th class="px-5 py-4 text-left text-xs font-black uppercase tracking-wider text-slate-500">
                 Marca
               </th>
-
               <th class="px-5 py-4 text-left text-xs font-black uppercase tracking-wider text-slate-500">
                 Categoria
               </th>
-
               <th class="px-5 py-4 text-left text-xs font-black uppercase tracking-wider text-slate-500">
                 Status
               </th>
-
               <th class="px-5 py-4 text-right text-xs font-black uppercase tracking-wider text-slate-500">
                 Ações
               </th>
@@ -104,84 +200,89 @@ const listaProdutos = await db.select().from(products).orderBy(desc(products.cre
           </thead>
 
           <tbody class="divide-y divide-slate-100 bg-white">
-            {listaProdutos.map((p: any) => (
-              <tr class="transition hover:bg-blue-50/40">
-                <td class="whitespace-nowrap px-5 py-4">
-                  {p.imagem_url ? (
-                    <img
-                      src={p.imagem_url}
-                      alt={p.nome}
-                      class="h-16 w-16 rounded-2xl border border-slate-100 object-cover shadow-sm"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div class="grid h-16 w-16 place-items-center rounded-2xl bg-slate-100 text-center text-[10px] font-black uppercase text-slate-400">
-                      Sem img
-                    </div>
-                  )}
-                </td>
+            {listaProdutos.map((p: any) => {
+              const hasImg = Boolean(p.imagem_url);
+              return (
+                <tr class="transition hover:bg-blue-50/40">
+                  <td class="whitespace-nowrap px-5 py-4">
+                    {hasImg ? (
+                      <img
+                        src={p.imagem_url}
+                        alt={p.nome}
+                        class="h-16 w-16 rounded-2xl border border-slate-100 object-cover shadow-sm"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div class="grid h-16 w-16 place-items-center rounded-2xl bg-amber-50 border border-amber-200 text-center text-[10px] font-black uppercase text-amber-700">
+                        Pendente
+                      </div>
+                    )}
+                  </td>
 
-                <td class="whitespace-nowrap px-5 py-4 font-black text-slate-900">
-                  {p.codigo}
-                </td>
+                  <td class="whitespace-nowrap px-5 py-4 font-black text-slate-900">
+                    {p.codigo}
+                  </td>
 
-                <td class="min-w-56 px-5 py-4">
-                  <p class="font-bold text-slate-800">
-                    {p.nome}
-                  </p>
+                  <td class="min-w-56 px-5 py-4">
+                    <p class="font-bold text-slate-800">
+                      {p.nome}
+                    </p>
+                    <p class="mt-1 line-clamp-1 text-xs text-slate-500">
+                      {p.especificacoes}
+                    </p>
+                  </td>
 
-                  <p class="mt-1 line-clamp-1 text-xs text-slate-500">
-                    {p.especificacoes}
-                  </p>
-                </td>
+                  <td class="whitespace-nowrap px-5 py-4 text-sm font-semibold text-slate-600">
+                    {p.marca || '-'}
+                  </td>
 
-                <td class="whitespace-nowrap px-5 py-4 text-sm font-semibold text-slate-600">
-                  {p.marca || '-'}
-                </td>
+                  <td class="whitespace-nowrap px-5 py-4 text-sm font-semibold text-slate-600">
+                    {p.categoria || '-'}
+                  </td>
 
-                <td class="whitespace-nowrap px-5 py-4 text-sm font-semibold text-slate-600">
-                  {p.categoria || '-'}
-                </td>
+                  <td class="whitespace-nowrap px-5 py-4">
+                    {p.visible === false ? (
+                      <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">
+                        Oculto
+                      </span>
+                    ) : hasImg ? (
+                      <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">
+                        Publicado
+                      </span>
+                    ) : (
+                      <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700">
+                        Sem Foto
+                      </span>
+                    )}
+                  </td>
 
-                <td class="whitespace-nowrap px-5 py-4">
-                  {p.visible !== false ? (
-                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">
-                      Visível
-                    </span>
-                  ) : (
-                    <span class="rounded-full bg-slate-200 px-3 py-1 text-xs font-black text-slate-600">
-                      Oculto
-                    </span>
-                  )}
-                </td>
+                  <td class="whitespace-nowrap px-5 py-4 text-right text-sm font-black">
+                    <a
+                      href={`/admin/produtos/${p.id}`}
+                      class="rounded-full bg-blue-50 px-3 py-2 text-dantas-blue transition hover:bg-blue-100"
+                    >
+                      {hasImg ? 'Editar' : '+ Foto'}
+                    </a>
 
-                <td class="whitespace-nowrap px-5 py-4 text-right text-sm font-black">
-                  <a
-                    href={`/admin/produtos/${p.id}`}
-                    class="rounded-full bg-blue-50 px-3 py-2 text-dantas-blue transition hover:bg-blue-100"
-                  >
-                    Editar
-                  </a>
-
-                  <button
-                    data-id={p.id}
-                    class="delete-product ml-2 rounded-full bg-red-50 px-3 py-2 text-dantas-red transition hover:bg-red-100"
-                  >
-                    Excluir
-                  </button>
-                </td>
-              </tr>
-            ))}
+                    <button
+                      data-id={p.id}
+                      class="delete-product ml-2 rounded-full bg-red-50 px-3 py-2 text-dantas-red transition hover:bg-red-100"
+                    >
+                      Excluir
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
 
             {listaProdutos.length === 0 && (
               <tr>
                 <td colspan="7" class="px-6 py-14 text-center">
                   <p class="text-lg font-black text-dantas-navy">
-                    Nenhum produto cadastrado ainda.
+                    Nenhum produto encontrado.
                   </p>
-
                   <p class="mt-2 text-sm text-slate-500">
-                    Clique em “Novo Produto” para publicar o primeiro item no catálogo.
+                    Tente ajustar o termo da busca ou os filtros aplicados.
                   </p>
                 </td>
               </tr>
@@ -189,6 +290,41 @@ const listaProdutos = await db.select().from(products).orderBy(desc(products.cre
           </tbody>
         </table>
       </div>
+
+      <!-- Paginação -->
+      {totalPages > 1 && (
+        <div class="flex items-center justify-between border-t border-slate-100 px-6 py-4">
+          <p class="text-sm text-slate-600">
+            Exibindo <span class="font-bold">{offset + 1}</span> a{' '}
+            <span class="font-bold">{Math.min(offset + limit, totalFiltered)}</span> de{' '}
+            <span class="font-bold">{totalFiltered}</span> produtos
+          </p>
+
+          <div class="flex gap-2">
+            {page > 1 && (
+              <a
+                href={buildPageUrl(page - 1)}
+                class="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              >
+                ← Anterior
+              </a>
+            )}
+
+            <span class="grid place-items-center px-3 text-sm font-bold text-slate-500">
+              Página {page} de {totalPages}
+            </span>
+
+            {page < totalPages && (
+              <a
+                href={buildPageUrl(page + 1)}
+                class="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Próxima →
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   </div>
 </AdminLayout>

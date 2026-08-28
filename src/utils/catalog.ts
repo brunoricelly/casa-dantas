@@ -65,7 +65,10 @@ function fallbackCatalog(limit?: number): CatalogProduct[] {
 }
 
 function buildCatalogWhere(options: CatalogQueryOptions = {}) {
-  const filters: SQL[] = [eq(schemaProducts.visible, true)];
+  const filters: SQL[] = [
+    eq(schemaProducts.visible, true),
+    sql`(${schemaProducts.imagem_url} IS NOT NULL AND ${schemaProducts.imagem_url} != '' OR EXISTS (SELECT 1 FROM product_images WHERE product_images.product_id = ${schemaProducts.id}))`,
+  ];
   const normalizedCategory = options.category?.trim();
   const normalizedQuery = options.query?.trim();
 
@@ -139,10 +142,11 @@ async function getImagesByProduct(productIds: number[]) {
 
 export async function getCatalogProducts(limit?: number): Promise<CatalogProduct[]> {
   try {
+    const where = buildCatalogWhere();
     const query = db
       .select()
       .from(schemaProducts)
-      .where(eq(schemaProducts.visible, true))
+      .where(where)
       .orderBy(desc(schemaProducts.created_at));
 
     const rows = typeof limit === 'number' ? await query.limit(limit) : await query;
@@ -165,10 +169,11 @@ export async function getCatalogProductByCode(codigo: string): Promise<CatalogPr
   if (!normalizedCode) return null;
 
   try {
+    const where = and(buildCatalogWhere(), eq(schemaProducts.codigo, normalizedCode));
     const rows = await db
       .select()
       .from(schemaProducts)
-      .where(and(eq(schemaProducts.visible, true), eq(schemaProducts.codigo, normalizedCode)))
+      .where(where)
       .limit(1);
     const product = rows[0];
 
