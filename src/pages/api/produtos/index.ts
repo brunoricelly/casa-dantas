@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { Buffer } from 'node:buffer';
-import { desc } from 'drizzle-orm';
+import { desc, ilike, or } from 'drizzle-orm';
 import { db } from '../../../db';
 import { productImages, products } from '../../../db/schema';
 import { canManageCatalog, canManageProductScope, requireSession } from '../../../utils/auth';
@@ -16,8 +16,42 @@ function json(data: unknown, status = 200) {
   });
 }
 
-export const GET: APIRoute = async () => {
-  const lista = await db.select().from(products).orderBy(desc(products.created_at));
+export const GET: APIRoute = async ({ url }) => {
+  const q = url.searchParams.get('q')?.trim() || '';
+  const codigo = url.searchParams.get('codigo')?.trim() || '';
+  const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50));
+
+  if (codigo) {
+    const item = await db
+      .select()
+      .from(products)
+      .where(ilike(products.codigo, codigo))
+      .limit(1);
+
+    return json(item);
+  }
+
+  if (q) {
+    const pattern = `%${q}%`;
+    const results = await db
+      .select()
+      .from(products)
+      .where(
+        or(
+          ilike(products.codigo, pattern),
+          ilike(products.nome, pattern),
+          ilike(products.marca, pattern),
+          ilike(products.categoria, pattern),
+          ilike(products.especificacoes, pattern)
+        )
+      )
+      .orderBy(desc(products.created_at))
+      .limit(limit);
+
+    return json(results);
+  }
+
+  const lista = await db.select().from(products).orderBy(desc(products.created_at)).limit(limit);
 
   return json(lista);
 };
