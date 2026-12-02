@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { Buffer } from 'node:buffer';
-import { eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from '../../../db';
 import { productImages, products } from '../../../db/schema';
 import { canManageCatalog, canManageProductScope, requireSession } from '../../../utils/auth';
@@ -54,6 +54,11 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
     const marca = formData.get('marca')?.toString().trim() || '';
     const categoria = formData.get('categoria')?.toString().trim() || '';
     const visible = formData.has('visible');
+    const primaryImageInput = formData.get('primary_image')?.toString().trim() || '';
+    const removeImages = formData
+      .getAll('remove_images')
+      .map((item) => item.toString().trim())
+      .filter(Boolean);
 
     const multiFiles = formData
       .getAll('imagens')
@@ -76,7 +81,20 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
       return json({ error: 'Você não tem permissão para esta marca/categoria.' }, 403);
     }
 
-    let imagem_url = current.imagem_url;
+    const existingGallery = await db
+      .select()
+      .from(productImages)
+      .where(eq(productImages.product_id, id))
+      .orderBy(asc(productImages.sort_order), asc(productImages.id));
+
+    const removeSet = new Set(removeImages);
+
+    if (removeImages.length > 0) {
+      await db
+        .delete(productImages)
+        .where(and(eq(productImages.product_id, id), inArray(productImages.imagem_url, removeImages)));
+    }
+
     const uploadedUrls: string[] = [];
 
     for (const file of files) {
@@ -86,8 +104,38 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
       uploadedUrls.push(url);
     }
 
-    if (!imagem_url && uploadedUrls.length > 0) {
-      imagem_url = uploadedUrls[0];
+    const remainingGalleryUrls = existingGallery
+      .map((img) => img.imagem_url)
+      .filter((url) => !removeSet.has(url));
+
+    if (current.imagem_url && !removeSet.has(current.imagem_url) && !remainingGalleryUrls.includes(current.imagem_url)) {
+      await db.insert(productImages).values({
+        product_id: id,
+        imagem_url: current.imagem_url,
+        sort_order: 0,
+      });
+      remainingGalleryUrls.unshift(current.imagem_url);
+    }
+
+    if (uploadedUrls.length > 0) {
+      const baseOrder = existingGallery.reduce((max, img) => Math.max(max, img.sort_order ?? 0), -1) + 1;
+      await db.insert(productImages).values(
+        uploadedUrls.map((url, index) => ({
+          product_id: id,
+          imagem_url: url,
+          sort_order: baseOrder + index,
+        }))
+      );
+    }
+
+    const allRemainingUrls = [...remainingGalleryUrls, ...uploadedUrls];
+
+    let imagem_url: string | null = current.imagem_url && !removeSet.has(current.imagem_url) ? current.imagem_url : null;
+
+    if (primaryImageInput && !removeSet.has(primaryImageInput) && allRemainingUrls.includes(primaryImageInput)) {
+      imagem_url = primaryImageInput;
+    } else if (!imagem_url) {
+      imagem_url = allRemainingUrls[0] || null;
     }
 
     const [updated] = await db
@@ -104,16 +152,6 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
       })
       .where(eq(products.id, id))
       .returning();
-
-    if (uploadedUrls.length > 0) {
-      await db.insert(productImages).values(
-        uploadedUrls.map((url, index) => ({
-          product_id: id,
-          imagem_url: url,
-          sort_order: index,
-        }))
-      );
-    }
 
     return json({
       success: true,

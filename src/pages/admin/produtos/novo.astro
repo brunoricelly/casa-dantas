@@ -132,19 +132,49 @@ import { categories } from '../../../data/categories';
           </div>
         </div>
 
-        <div>
-          <label for="especificacoes" class="block text-sm font-bold text-slate-700">
-            Especificações (Tamanhos e Cores) *
-          </label>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+          <div>
+            <p class="text-sm font-bold text-slate-800">Opções do produto (Tamanhos e Cores)</p>
+            <p class="text-xs text-slate-500">Preencha abaixo para montar automaticamente ou edite o texto completo em Especificações.</p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="optTamanhos" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Tamanhos / Numeração
+              </label>
+              <input
+                type="text"
+                id="optTamanhos"
+                placeholder="Ex.: 34 ao 39"
+                class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+              />
+            </div>
+            <div>
+              <label for="optCores" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Cores disponíveis
+              </label>
+              <input
+                type="text"
+                id="optCores"
+                placeholder="Ex.: Nude, Preto, Dourado"
+                class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="especificacoes" class="block text-sm font-bold text-slate-700">
+              Especificações (Tamanhos e Cores) *
+            </label>
 
-          <textarea
-            name="especificacoes"
-            id="especificacoes"
-            rows="4"
-            required
-            placeholder="Ex.: Tamanhos: 34 ao 39 | Cores: Nude, Preto"
-            class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
-          ></textarea>
+            <textarea
+              name="especificacoes"
+              id="especificacoes"
+              rows="4"
+              required
+              placeholder="Ex.: Tamanhos: 34 ao 39 | Cores: Nude, Preto"
+              class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+            ></textarea>
+          </div>
         </div>
 
         <label class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -349,6 +379,29 @@ import { categories } from '../../../data/categories';
       }
     } catch (_) {}
   });
+
+  // Sincronização rápida de Tamanhos e Cores -> Especificações
+  const optTamanhos = document.getElementById('optTamanhos') as HTMLInputElement | null;
+  const optCores = document.getElementById('optCores') as HTMLInputElement | null;
+  const specsEl = document.getElementById('especificacoes') as HTMLTextAreaElement | null;
+
+  function syncSpecsFromOptions() {
+    if (!optTamanhos || !optCores || !specsEl) return;
+    const t = optTamanhos.value.trim();
+    const c = optCores.value.trim();
+    const extraParts = specsEl.value
+      .split('|')
+      .map((part) => part.trim())
+      .filter((part) => part && !/^Tamanhos:/i.test(part) && !/^Cores:/i.test(part));
+    const parts: string[] = [];
+    if (t) parts.push(`Tamanhos: ${t}`);
+    if (c) parts.push(`Cores: ${c}`);
+    parts.push(...extraParts);
+    specsEl.value = parts.join(' | ');
+  }
+
+  optTamanhos?.addEventListener('input', syncSpecsFromOptions);
+  optCores?.addEventListener('input', syncSpecsFromOptions);
 
   // Submissão do formulário de cadastro
   const form = document.getElementById('produtoForm') as HTMLFormElement | null;

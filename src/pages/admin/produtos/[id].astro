@@ -1,9 +1,9 @@
 ---
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { categories } from '../../../data/categories';
 import { db } from '../../../db';
-import { products } from '../../../db/schema';
+import { productImages, products } from '../../../db/schema';
 
 const id = Number(Astro.params.id);
 
@@ -16,12 +16,32 @@ const [produto] = await db
   .limit(1);
 
 if (!produto) return Astro.redirect('/admin/produtos');
+
+const extraImages = await db
+  .select()
+  .from(productImages)
+  .where(eq(productImages.product_id, id))
+  .orderBy(asc(productImages.sort_order), asc(productImages.id));
+
+const galleryImages: string[] = [];
+if (produto.imagem_url) galleryImages.push(produto.imagem_url);
+for (const img of extraImages) {
+  if (img.imagem_url && !galleryImages.includes(img.imagem_url)) {
+    galleryImages.push(img.imagem_url);
+  }
+}
+
+const specsText = produto.especificacoes || '';
+const tamanhosMatch = specsText.match(/Tamanhos:\s*([^|\n]+)/i);
+const coresMatch = specsText.match(/Cores:\s*([^|\n]+)/i);
+const initialTamanhos = tamanhosMatch ? tamanhosMatch[1].trim() : '';
+const initialCores = coresMatch ? coresMatch[1].trim() : '';
 ---
 
 <AdminLayout>
   <span slot="header">Editar Produto</span>
 
-  <div class="max-w-3xl rounded-2xl border border-slate-100 bg-white p-8 shadow-sm">
+  <div class="max-w-3xl rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-8">
     <form id="produtoForm" class="space-y-6">
       <div class="grid gap-6 sm:grid-cols-2">
         <div>
@@ -94,36 +114,107 @@ if (!produto) return Astro.redirect('/admin/produtos');
         </div>
       </div>
 
-      <div>
-        <label for="especificacoes" class="block text-sm font-bold text-slate-700">
-          Especificações *
-        </label>
+      <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+        <div>
+          <p class="text-sm font-bold text-slate-800">Opções do produto (Tamanhos e Cores)</p>
+          <p class="text-xs text-slate-500">Preencha abaixo para montar automaticamente ou edite o texto completo em Especificações.</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="optTamanhos" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+              Tamanhos / Numeração
+            </label>
+            <input
+              type="text"
+              id="optTamanhos"
+              value={initialTamanhos}
+              placeholder="Ex.: 34 ao 39"
+              class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+            />
+          </div>
+          <div>
+            <label for="optCores" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+              Cores disponíveis
+            </label>
+            <input
+              type="text"
+              id="optCores"
+              value={initialCores}
+              placeholder="Ex.: Nude, Preto, Dourado"
+              class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="especificacoes" class="block text-sm font-bold text-slate-700">
+            Especificações (Tamanhos e Cores) *
+          </label>
 
-        <textarea
-          name="especificacoes"
-          id="especificacoes"
-          rows="5"
-          required
-          class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
-        >{produto.especificacoes}</textarea>
+          <textarea
+            name="especificacoes"
+            id="especificacoes"
+            rows="4"
+            required
+            placeholder="Ex.: Tamanhos: 34 ao 39 | Cores: Nude, Preto"
+            class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+          >{produto.especificacoes}</textarea>
+        </div>
       </div>
 
-      <div class="grid gap-6 sm:grid-cols-[120px_1fr] sm:items-center">
-        <div>
-          {
-            produto.imagem_url ? (
-              <img
-                src={produto.imagem_url}
-                alt={produto.nome}
-                class="h-24 w-24 rounded-2xl object-cover"
-              />
-            ) : (
-              <div class="grid h-24 w-24 place-items-center rounded-2xl bg-slate-100 text-xs text-slate-400">
-                Sem imagem
-              </div>
-            )
-          }
+      <div class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-bold text-slate-800">Imagens do produto ({galleryImages.length})</p>
+            <p class="text-xs text-slate-500">Escolha a foto principal, remova fotos antigas ou envie novas imagens.</p>
+          </div>
         </div>
+
+        {galleryImages.length > 0 ? (
+          <div id="galleryGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {galleryImages.map((imgUrl) => {
+              const isPrimary = imgUrl === produto.imagem_url;
+              return (
+                <div
+                  data-image-card
+                  data-url={imgUrl}
+                  class:list={[
+                    'relative flex flex-col overflow-hidden rounded-2xl border bg-white p-2 shadow-xs transition',
+                    isPrimary ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200',
+                  ]}
+                >
+                  <img
+                    src={imgUrl}
+                    alt={produto.nome}
+                    class="h-32 w-full rounded-xl object-cover"
+                  />
+                  <div class="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                    <button
+                      type="button"
+                      data-set-primary={imgUrl}
+                      class:list={[
+                        'rounded-full px-2.5 py-1 text-[11px] font-bold transition',
+                        isPrimary ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700',
+                      ]}
+                    >
+                      {isPrimary ? 'Principal' : 'Definir principal'}
+                    </button>
+                    <button
+                      type="button"
+                      data-toggle-remove={imgUrl}
+                      class="rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 transition hover:bg-red-100"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div class="grid h-24 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white text-xs text-slate-400">
+            Nenhuma imagem cadastrada ainda
+          </div>
+        )}
 
         <div>
           <label for="imagens" class="block text-sm font-bold text-slate-700">
@@ -140,7 +231,7 @@ if (!produto) return Astro.redirect('/admin/produtos');
           />
 
           <p class="mt-1 text-xs text-slate-500">
-            As novas imagens serão adicionadas ao produto.
+            As novas imagens serão convertidas para WebP e adicionadas à galeria do produto.
           </p>
         </div>
       </div>
@@ -192,10 +283,94 @@ if (!produto) return Astro.redirect('/admin/produtos');
   </div>
 </AdminLayout>
 
-<script define:vars={{ id: produto.id }}>
+<script define:vars={{ id: produto.id, initialPrimary: produto.imagem_url || '' }}>
   const form = document.getElementById('produtoForm');
   const btn = document.getElementById('submitBtn');
   const errorMsg = document.getElementById('error-msg');
+  const optTamanhos = document.getElementById('optTamanhos');
+  const optCores = document.getElementById('optCores');
+  const specsEl = document.getElementById('especificacoes');
+
+  function syncSpecsFromOptions() {
+    if (!(optTamanhos instanceof HTMLInputElement) || !(optCores instanceof HTMLInputElement) || !(specsEl instanceof HTMLTextAreaElement)) return;
+    const t = optTamanhos.value.trim();
+    const c = optCores.value.trim();
+    const extraParts = specsEl.value
+      .split('|')
+      .map((part) => part.trim())
+      .filter((part) => part && !/^Tamanhos:/i.test(part) && !/^Cores:/i.test(part));
+    const parts = [];
+    if (t) parts.push(`Tamanhos: ${t}`);
+    if (c) parts.push(`Cores: ${c}`);
+    parts.push(...extraParts);
+    specsEl.value = parts.join(' | ');
+  }
+
+  optTamanhos?.addEventListener('input', syncSpecsFromOptions);
+  optCores?.addEventListener('input', syncSpecsFromOptions);
+
+  let primaryImage = initialPrimary;
+  const removedImages = new Set();
+
+  function refreshGalleryUI() {
+    document.querySelectorAll('[data-image-card]').forEach((card) => {
+      const url = card.getAttribute('data-url') || '';
+      const isRemoved = removedImages.has(url);
+      const isPrimary = !isRemoved && url === primaryImage;
+
+      card.classList.toggle('opacity-45', isRemoved);
+      card.classList.toggle('border-red-400', isRemoved);
+      card.classList.toggle('border-blue-500', isPrimary);
+      card.classList.toggle('ring-2', isPrimary);
+      card.classList.toggle('ring-blue-500/20', isPrimary);
+
+      const primaryBtn = card.querySelector('[data-set-primary]');
+      if (primaryBtn) {
+        primaryBtn.textContent = isPrimary ? 'Principal' : 'Definir principal';
+        primaryBtn.className = isPrimary
+          ? 'rounded-full px-2.5 py-1 text-[11px] font-bold transition bg-blue-600 text-white'
+          : 'rounded-full px-2.5 py-1 text-[11px] font-bold transition bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700';
+      }
+
+      const removeBtn = card.querySelector('[data-toggle-remove]');
+      if (removeBtn) {
+        removeBtn.textContent = isRemoved ? 'Desfazer' : 'Remover';
+        removeBtn.className = isRemoved
+          ? 'rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-slate-900'
+          : 'rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 transition hover:bg-red-100';
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-set-primary]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const url = button.getAttribute('data-set-primary') || '';
+      if (!url) return;
+      removedImages.delete(url);
+      primaryImage = url;
+      refreshGalleryUI();
+    });
+  });
+
+  document.querySelectorAll('[data-toggle-remove]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const url = button.getAttribute('data-toggle-remove') || '';
+      if (!url) return;
+      if (removedImages.has(url)) {
+        removedImages.delete(url);
+      } else {
+        removedImages.add(url);
+        if (primaryImage === url) {
+          const nextCard = Array.from(document.querySelectorAll('[data-image-card]')).find((el) => {
+            const candidate = el.getAttribute('data-url') || '';
+            return candidate && !removedImages.has(candidate);
+          });
+          primaryImage = nextCard?.getAttribute('data-url') || '';
+        }
+      }
+      refreshGalleryUI();
+    });
+  });
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -204,6 +379,12 @@ if (!produto) return Astro.redirect('/admin/produtos');
     if (!(btn instanceof HTMLButtonElement)) return;
 
     const formData = new FormData(form);
+    if (primaryImage) {
+      formData.set('primary_image', primaryImage);
+    }
+    for (const url of removedImages) {
+      formData.append('remove_images', url);
+    }
 
     btn.textContent = 'Salvando...';
     btn.disabled = true;

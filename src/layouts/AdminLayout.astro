@@ -2,18 +2,27 @@
 import '../styles/global.css';
 import { getSession } from '../utils/auth';
 
-const session = await getSession(Astro.cookies);
+const session = Astro.locals.session ?? (await getSession(Astro.cookies));
 const currentPath = Astro.url.pathname;
 
 if (!session) {
-  return Astro.redirect('/admin/login', 302);
+  throw new Error('Sessão administrativa ausente.');
 }
 
 const navItems = [
   { href: '/admin', label: 'Dashboard', icon: '▦' },
   { href: '/admin/produtos', label: 'Produtos', icon: '◈' },
+  { href: '/admin/produtos/novo', label: 'Novo Produto', icon: '+' },
   ...(session.role === 'administrador' ? [{ href: '/admin/usuarios', label: 'Usuários', icon: '◎' }] : []),
 ];
+
+function isNavActive(href: string) {
+  if (href === '/admin') return currentPath === '/admin' || currentPath === '/admin/';
+  if (href === '/admin/produtos') {
+    return currentPath === '/admin/produtos' || (currentPath.startsWith('/admin/produtos/') && !currentPath.startsWith('/admin/produtos/novo'));
+  }
+  return currentPath.startsWith(href);
+}
 ---
 
 <!DOCTYPE html>
@@ -28,35 +37,38 @@ const navItems = [
     <aside class="relative overflow-hidden bg-dantas-navy text-white lg:min-h-screen">
       <div class="absolute inset-0 opacity-20" style="background: radial-gradient(circle at 20% 20%, #D71920 0, transparent 28%), radial-gradient(circle at 80% 10%, #0B3A8D 0, transparent 35%);"></div>
       <div class="relative flex h-full flex-col">
-        <div class="border-b border-white/10 p-6">
+        <div class="flex items-center justify-between border-b border-white/10 p-4 lg:block lg:p-6">
           <a href="/admin" class="flex items-center gap-3">
-            <div class="grid h-12 w-12 place-items-center rounded-2xl bg-white text-xl font-black text-dantas-blue shadow-lg">CD</div>
+            <div class="grid h-10 w-10 place-items-center rounded-2xl bg-white text-lg font-black text-dantas-blue shadow-lg lg:h-12 lg:w-12 lg:text-xl">CD</div>
             <div>
-              <p class="text-xl font-black leading-none">Casa Dantas</p>
-              <p class="mt-1 text-xs font-bold uppercase tracking-[0.22em] text-blue-100">Painel</p>
+              <p class="text-lg font-black leading-none lg:text-xl">Casa Dantas</p>
+              <p class="mt-1 text-[11px] font-bold uppercase tracking-[0.22em] text-blue-100 lg:text-xs">Painel</p>
             </div>
           </a>
+          <form action="/api/auth/logout" method="POST" class="lg:hidden">
+            <button type="submit" class="rounded-xl border border-white/15 px-3 py-2 text-xs font-black text-red-100 transition hover:bg-red-500 hover:text-white">Sair</button>
+          </form>
         </div>
 
-        <nav class="relative flex-1 space-y-2 p-4">
+        <nav class="relative flex gap-2 overflow-x-auto p-3 lg:flex-1 lg:flex-col lg:space-y-2 lg:overflow-visible lg:p-4">
           {navItems.map((item) => {
-            const active = currentPath === item.href || (item.href !== '/admin' && currentPath.startsWith(item.href));
+            const active = isNavActive(item.href);
             return (
               <a
                 href={item.href}
                 class:list={[
-                  'flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition',
+                  'flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-black transition lg:gap-3 lg:px-4 lg:py-3 lg:text-sm',
                   active ? 'bg-white text-dantas-blue shadow-lg' : 'text-blue-50 hover:bg-white/10 hover:text-white',
                 ]}
               >
-                <span class="grid h-8 w-8 place-items-center rounded-xl bg-current/10 text-base">{item.icon}</span>
+                <span class="grid h-7 w-7 place-items-center rounded-xl bg-current/10 text-sm lg:h-8 lg:w-8 lg:text-base">{item.icon}</span>
                 {item.label}
               </a>
             );
           })}
         </nav>
 
-        <div class="relative border-t border-white/10 p-4">
+        <div class="relative hidden border-t border-white/10 p-4 lg:block">
           <div class="rounded-3xl bg-white/10 p-4 backdrop-blur">
             <p class="truncate text-sm font-black">{session.name || session.email}</p>
             <p class="mt-1 text-xs text-blue-100">{session.role === 'administrador' ? 'Administrador full' : 'Editor de catálogo'}</p>
