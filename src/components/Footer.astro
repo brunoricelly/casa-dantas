@@ -1,37 +1,37 @@
 ---
 import { navigation, site } from '@/data/site';
+import Logo from '@/components/Logo.astro';
 ---
-<footer class="border-t border-slate-200 bg-dantas-navy text-white">
-  <div class="container-page grid gap-10 py-14 md:grid-cols-4">
-    <div class="md:col-span-2">
-      <div class="text-2xl font-black">Casa Dantas</div>
-      <p class="mt-3 max-w-xl text-blue-100">Desde 1973 em Quixadá, levando moda, conforto e tradição para toda a família.</p>
-      <p class="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-dantas-gold">{site.slogan}</p>
-    </div>
+<footer class="bg-dantas-navy text-white">
+  <div class="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_.8fr_1fr]">
     <div>
-      <h2 class="font-black">Navegação</h2>
-      <div class="mt-4 grid gap-2">
-        {navigation.map((item) => <a class="text-blue-100 hover:text-white" href={item.href}>{item.label}</a>)}
+      <div class="flex items-center gap-3">
+        <span class="rounded-xl bg-white p-1.5"><Logo class="h-9 w-11" title="" /></span>
+        <span class="font-display text-2xl uppercase tracking-[0.06em]">Casa Dantas</span>
       </div>
+      <p class="mt-4 max-w-sm text-white/75">Desde maio de 1973 em Quixadá, vestindo as famílias da cidade com moda, conforto e atendimento de perto.</p>
+      <p class="mt-4 text-xs font-semibold uppercase tracking-[0.28em] text-[#ff8f95]">{site.slogan}</p>
     </div>
+    <nav aria-label="Rodapé">
+      <h2 class="font-display text-xl">Navegação</h2>
+      <ul class="mt-4 grid gap-1">
+        {navigation.map((item) => <li><a class="inline-flex min-h-11 items-center text-white/80 underline-offset-4 hover:text-white hover:underline" href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
     <div>
-      <h2 class="font-black">Contato</h2>
-      <div class="mt-4 grid gap-2 text-blue-100">
-        <a href={`tel:${site.phone.replace(/\\D/g, '')}`}>{site.phone}</a>
-        <a href={site.whatsappLink} target="_blank" rel="noreferrer">{site.whatsapp}</a>
-        <a href={`mailto:${site.email}`}>{site.email}</a>
-        <a href={site.mapUrl} target="_blank" rel="noreferrer">Ver localização</a>
-      </div>
+      <h2 class="font-display text-xl">Fale com a gente</h2>
+      <ul class="mt-4 grid gap-1 text-white/80">
+        <li><a class="inline-flex min-h-11 items-center hover:text-white" href={`https://wa.me/5588997085002`} target="_blank" rel="noreferrer">WhatsApp {site.whatsapp}</a></li>
+        <li><a class="inline-flex min-h-11 items-center hover:text-white" href="tel:+558834120119">{site.phone}</a></li>
+        <li><a class="inline-flex min-h-11 items-center hover:text-white" href={site.mapUrl} target="_blank" rel="noreferrer">Rua Francisco Enéas de Lima, 1891 · Centro</a></li>
+        <li><a class="inline-flex min-h-11 items-center hover:text-white" href={site.instagram} target="_blank" rel="noreferrer">@casadantasquixada</a></li>
+      </ul>
     </div>
   </div>
-  <div class="border-t border-white/10 py-6">
-    <div class="container-page flex flex-col gap-3 text-sm text-blue-100 md:flex-row md:items-center md:justify-between">
-      <span>© {new Date().getFullYear()} Casa Dantas Quixadá. Todos os direitos reservados.</span>
-      <span>
-        <a href="/admin/login" class="hover:text-white mr-2">Acesso Admin</a> · 
-        <a href="/privacidade" class="hover:text-white ml-2">Privacidade</a> · 
-        <a href="/termos" class="hover:text-white">Termos</a>
-      </span>
+  <div class="border-t border-white/10 py-5">
+    <div class="container-page flex flex-col gap-2 text-sm text-white/70 md:flex-row md:items-center md:justify-between">
+      <span>© {new Date().getFullYear()} Casa Dantas Quixadá</span>
+      <span class="flex gap-5"><a class="inline-flex min-h-11 items-center hover:text-white" href="/privacidade">Privacidade</a><a class="inline-flex min-h-11 items-center hover:text-white" href="/termos">Termos</a></span>
     </div>
   </div>
 </footer>

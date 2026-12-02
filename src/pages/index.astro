@@ -27,19 +27,22 @@ const featured = await getCatalogProducts(6);
       </div>
     </div>
   </section>
-  <section class="py-20">
-    <div class="container-page grid gap-6 lg:grid-cols-3">
-      <div class="card p-8 lg:col-span-2">
-        <span class="eyebrow">Tradição + modernidade</span>
-        <h2 class="section-title mt-5">Mais de 50 anos acompanhando a moda e as famílias de Quixadá.</h2>
-        <p class="mt-5 text-lg leading-8 text-slate-600">Fundada em maio de 1973, a Casa Dantas combina atendimento próximo, variedade e curadoria de produtos para todas as idades.</p>
-        <a href="/sobre" class="btn-primary mt-8">Conheça a história</a>
+  <section class="py-16 sm:py-24">
+    <div class="container-page grid items-center gap-10 lg:grid-cols-[1.1fr_.9fr]">
+      <div data-reveal>
+        <span class="eyebrow">Nossa história</span>
+        <h2 class="section-title mt-5">Cinquenta anos calçando Quixadá.</h2>
+        <p class="mt-5 max-w-xl text-lg leading-8 text-dantas-ink/75">Fundada em maio de 1973, a Casa Dantas cresceu junto com a cidade: atendimento de perto, variedade e um bom preço para toda a família.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <a href="/sobre" class="btn-secondary">Conheça a história</a>
+          <a href={site.whatsappLink} target="_blank" rel="noreferrer" class="btn-primary">Chamar no WhatsApp</a>
+        </div>
       </div>
-      <div class="rounded-[2rem] bg-dantas-red p-8 text-white shadow-glow">
-        <h3 class="text-3xl font-black">Atendimento rápido</h3>
-        <p class="mt-4 text-red-50">Dúvidas sobre tamanho, disponibilidade ou entrega? Fale direto com a equipe.</p>
-        <a href={site.whatsappLink} target="_blank" rel="noreferrer" class="mt-8 inline-flex rounded-full bg-white px-6 py-3 font-black text-dantas-red">Chamar no WhatsApp</a>
-      </div>
+      <dl class="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-dantas-indigo/15" data-reveal style="--i:2">
+        <div class="bg-white p-5"><dt class="text-xs font-semibold uppercase tracking-widest text-dantas-terracota">Desde</dt><dd class="mt-2 font-display text-4xl text-dantas-indigo">1973</dd></div>
+        <div class="bg-white p-5"><dt class="text-xs font-semibold uppercase tracking-widest text-dantas-terracota">Modelos</dt><dd class="mt-2 font-display text-4xl text-dantas-indigo">186</dd></div>
+        <div class="bg-white p-5"><dt class="text-xs font-semibold uppercase tracking-widest text-dantas-terracota">Instagram</dt><dd class="mt-2 font-display text-4xl text-dantas-indigo">46 mil</dd></div>
+      </dl>
     </div>
   </section>
   <Newsletter />
