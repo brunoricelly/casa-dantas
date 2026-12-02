@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
+import { Check, MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
 import { categories } from '@/data/categories';
 import ProductImageCarousel from './ProductImageCarousel';
 
@@ -32,23 +32,18 @@ type Props = {
   initialCategory?: string;
 };
 
-function buildCatalogUrl({
-  page,
-  query,
-  category,
-}: {
-  page: number;
-  query: string;
-  category: string;
-}) {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: PAGE_SIZE.toString(),
-    q: query.trim(),
-    category,
-  });
+function buildCatalogUrl({ page, query, category }: { page: number; query: string; category: string }) {
+  return `/api/catalogo?${new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), q: query.trim(), category })}`;
+}
 
-  return `/api/catalogo?${params.toString()}`;
+function waProductUrl(p: Product) {
+  const text = [
+    'Olá, Casa Dantas! Tenho interesse neste modelo que vi no site:',
+    `Ref: ${p.sku} — ${p.name}`,
+    p.brand ? `Marca: ${p.brand}` : '',
+    'Tem na minha numeração?',
+  ].filter(Boolean).join('\n');
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 }
 
 export default function ProductCatalog({ products: initialProducts = [], initialCategory = 'todos' }: Props) {
@@ -66,393 +61,191 @@ export default function ProductCatalog({ products: initialProducts = [], initial
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [siteOrigin, setSiteOrigin] = useState('');
 
-  useEffect(() => {
-    setSiteOrigin(window.location.origin);
-  }, []);
+  useEffect(() => { setSiteOrigin(window.location.origin); }, []);
 
   const visibleProducts = useMemo(() => {
     if (apiMode) return products;
-
-    const normalizedQuery = query.trim().toLowerCase();
-
-    return products.filter((product) => {
-      const matchesQuery =
-        !normalizedQuery ||
-        product.name.toLowerCase().includes(normalizedQuery) ||
-        product.brand.toLowerCase().includes(normalizedQuery) ||
-        product.sku.toLowerCase().includes(normalizedQuery) ||
-        product.specs.toLowerCase().includes(normalizedQuery);
-      const matchesCategory = category === 'todos' || product.category === category;
-
-      return matchesQuery && matchesCategory;
+    const q = query.trim().toLowerCase();
+    return products.filter((p) => {
+      const mq = !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.specs.toLowerCase().includes(q);
+      const mc = category === 'todos' || p.category === category;
+      return mq && mc;
     });
   }, [apiMode, category, products, query]);
 
-  const loadProducts = async ({
-    nextPage,
-    append,
-    signal,
-  }: {
-    nextPage: number;
-    append: boolean;
-    signal?: AbortSignal;
-  }) => {
-    if (append) {
-      setLoadingMore(true);
-    } else {
-      setLoading(true);
-    }
-
+  const loadProducts = async ({ nextPage, append, signal }: { nextPage: number; append: boolean; signal?: AbortSignal }) => {
+    append ? setLoadingMore(true) : setLoading(true);
     setError('');
-
     try {
-      const response = await fetch(buildCatalogUrl({ page: nextPage, query, category }), {
-        signal,
-        headers: {
-          Accept: 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Não foi possível carregar o catálogo agora.');
-      }
-
-      const data = (await response.json()) as CatalogResponse;
-
-      setProducts((current) => (append ? [...current, ...data.products] : data.products));
+      const res = await fetch(buildCatalogUrl({ page: nextPage, query, category }), { signal, headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('Erro ao carregar');
+      const data = (await res.json()) as CatalogResponse;
+      setProducts((cur) => (append ? [...cur, ...data.products] : data.products));
       setPage(data.page);
       setTotal(data.total);
       setHasMore(data.hasMore);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
-
-      console.error('Erro ao carregar catálogo:', err);
-      setError('Não foi possível carregar os produtos. Tente novamente.');
+      setError('Não foi possível carregar os produtos agora. Tente novamente.');
     } finally {
-      if (append) {
-        setLoadingMore(false);
-      } else {
-        setLoading(false);
-      }
+      append ? setLoadingMore(false) : setLoading(false);
     }
   };
 
   useEffect(() => {
     if (!apiMode) return;
-
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => {
-      loadProducts({ nextPage: 1, append: false, signal: controller.signal });
-    }, 250);
-
-    return () => {
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
+    const c = new AbortController();
+    const t = window.setTimeout(() => loadProducts({ nextPage: 1, append: false, signal: c.signal }), 250);
+    return () => { window.clearTimeout(t); c.abort(); };
   }, [query, category]);
 
-  const addToCart = (product: Product) => {
-    setCart((items) => [...items, product]);
-  };
-
-  const closeModal = () => {
-    setSelectedProduct(null);
-  };
+  const inCart = (id: string) => cart.some((i) => i.id === id);
+  const toggleCart = (p: Product) => setCart((items) => (items.some((i) => i.id === p.id) ? items.filter((i) => i.id !== p.id) : [...items, p]));
 
   useEffect(() => {
     if (!selectedProduct) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeModal();
-    };
-
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSelectedProduct(null);
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
   }, [selectedProduct]);
 
-  const whatsAppText = encodeURIComponent(
-    [
-      'Olá, Casa Dantas! Tenho interesse nestes produtos que vi no site:',
-      '',
-      ...cart.map((item, index) => `${index + 1}. Ref: ${item.sku} - ${item.name}`),
-      '',
-      'Gostaria de mais informações!',
-    ].join('\n')
-  );
+  const whatsAppListUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    ['Olá, Casa Dantas! Separei estes modelos no site:', '', ...cart.map((i, n) => `${n + 1}. Ref: ${i.sku} — ${i.name}`), '', 'Quais têm na minha numeração?'].join('\n')
+  )}`;
 
-  const selectedWhatsAppText = selectedProduct
-    ? encodeURIComponent(
-        [
-          'Olá, Casa Dantas! Tenho interesse neste produto que vi no site:',
-          '',
-          `Ref: ${selectedProduct.sku}`,
-          `Produto: ${selectedProduct.name}`,
-          selectedProduct.brand ? `Marca: ${selectedProduct.brand}` : '',
-          '',
-          'Gostaria de mais informações!',
-        ]
-          .filter(Boolean)
-          .join('\n')
-      )
-    : '';
-
-  const selectedCatalogLink = selectedProduct?.link && siteOrigin
-    ? new URL(selectedProduct.link, siteOrigin).toString()
-    : '';
+  const selectedCatalogLink = selectedProduct?.link && siteOrigin ? new URL(selectedProduct.link, siteOrigin).toString() : '';
 
   return (
     <>
-      <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="h-fit rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-28">
-          <div className="flex items-center gap-2 text-dantas-navy">
-            <SlidersHorizontal size={18} />
-            <strong>Filtros inteligentes</strong>
-          </div>
-
-          <label className="mt-5 block text-sm font-bold text-slate-700">
-            Buscar
-          </label>
-
-          <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-3 py-2">
-            <Search size={18} className="text-slate-400" />
-
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4 rounded-2xl border border-dantas-indigo/12 bg-white p-4 shadow-soft lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-1 items-center gap-2.5 rounded-full border border-dantas-indigo/20 bg-dantas-paper px-4 py-2.5">
+            <Search size={18} className="shrink-0 text-dantas-indigo/60" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tênis, bolsa, referência..."
-              className="w-full bg-transparent text-sm outline-none"
+              placeholder="Buscar modelo, marca ou referência..."
+              aria-label="Buscar no catálogo"
+              className="w-full bg-transparent text-sm text-dantas-ink outline-none placeholder:text-dantas-ink/45"
             />
           </div>
 
-          <label className="mt-5 block text-sm font-bold text-slate-700">
-            Categoria
-          </label>
-
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold outline-none focus:border-dantas-blue"
-          >
-            <option value="todos">Todas as Categorias</option>
-
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCategory('todos')}
+              className={`min-h-10 rounded-full px-4 text-xs font-bold uppercase tracking-wider transition ${category === 'todos' ? 'bg-dantas-indigo text-white' : 'bg-dantas-paper text-dantas-ink/75 hover:text-dantas-indigo'}`}
+            >
+              Todos
+            </button>
             {categories.map((cat) => (
-              <option key={cat.slug} value={cat.slug}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-
-          <div className="mt-6 rounded-3xl bg-blue-50 p-4">
-            <div className="flex items-center gap-2 font-black text-dantas-blue">
-              <ShoppingBag size={18} />
-              Minha Lista
-            </div>
-
-            <p className="mt-2 text-sm text-slate-600">
-              {cart.length} item(ns) selecionados
-            </p>
-
-            {cart.length > 0 && (
-              <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${whatsAppText}`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-flex w-full justify-center rounded-full bg-emerald-500 px-4 py-3 text-sm font-black text-white hover:bg-emerald-600"
+              <button
+                key={cat.slug}
+                type="button"
+                onClick={() => setCategory(cat.slug)}
+                className={`min-h-10 rounded-full px-4 text-xs font-bold uppercase tracking-wider transition ${category === cat.slug ? 'bg-dantas-indigo text-white' : 'bg-dantas-paper text-dantas-ink/75 hover:text-dantas-indigo'}`}
               >
-                Enviar para o WhatsApp
-              </a>
-            )}
+                {cat.name}
+              </button>
+            ))}
           </div>
-        </aside>
+        </div>
 
-        <section>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <p className="font-bold text-slate-600">
-              {loading ? 'Carregando vitrine...' : `${total} produto(s) na vitrine`}
-            </p>
-
-            {products.length > 0 && (
-              <p className="text-sm font-semibold text-slate-500">
-                Exibindo {products.length} de {total}
-              </p>
-            )}
-          </div>
-
-          {error && (
-            <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
-              {error}
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-dantas-ink/70">
+          <p className="font-semibold">{loading ? 'Carregando vitrine...' : `${total} modelo(s) encontrados`}</p>
+          {cart.length > 0 && (
+            <a href={whatsAppListUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#15803d] px-4 py-2 text-xs font-bold text-white">
+              <ShoppingBag size={15} /> Enviar lista ({cart.length}) no WhatsApp
+            </a>
           )}
+        </div>
 
-          {loading && products.length === 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-96 animate-pulse rounded-[2rem] border border-slate-200 bg-slate-100"
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleProducts.map((product) => (
-                <article
-                  key={product.id}
-                  className="group rounded-[2rem] border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-soft"
-                >
-                  <ProductImageCarousel
-                    images={product.images}
-                    fallbackImage={product.image}
-                    alt={product.name}
-                    clickable
-                    onOpen={() => setSelectedProduct(product)}
-                  />
+        {error && <div className="rounded-2xl border border-dantas-coral/30 bg-dantas-coral/5 p-4 text-sm font-semibold text-dantas-coral">{error}</div>}
 
-                  <div className="p-2 pt-5">
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-dantas-red">
-                      Ref: {product.sku}
-                    </p>
-
-                    <h3 className="mt-2 text-xl font-black text-dantas-navy">
-                      {product.name}
+        {loading && products.length === 0 ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-96 animate-pulse rounded-2xl bg-dantas-indigo/5" />)}
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleProducts.map((product) => {
+              const saved = inCart(product.id);
+              return (
+                <article key={product.id} className="group flex flex-col rounded-2xl border border-dantas-indigo/10 bg-white p-4 shadow-soft transition-transform duration-200 hover:-translate-y-0.5">
+                  <ProductImageCarousel images={product.images} fallbackImage={product.image} alt={product.name} clickable onOpen={() => setSelectedProduct(product)} />
+                  <div className="flex flex-1 flex-col pt-4">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.18em] text-dantas-terracota">
+                      <span>Ref. {product.sku}</span>
+                      {product.brand && <span className="text-dantas-indigo/70">{product.brand}</span>}
+                    </div>
+                    <h3 className="mt-2 text-2xl leading-snug text-dantas-navy">
+                      <button type="button" onClick={() => setSelectedProduct(product)} className="text-left hover:text-dantas-coral">{product.name}</button>
                     </h3>
-
-                    <p className="mt-2 min-h-12 text-sm leading-6 text-slate-600 line-clamp-3">
-                      {product.specs}
-                    </p>
-
-                    <div className="mt-5 flex items-center justify-between gap-3">
-                      {product.link && (
-                        <a
-                          href={product.link}
-                          className="text-sm font-black text-dantas-blue hover:underline"
-                        >
-                          Ver produto
-                        </a>
-                      )}
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-dantas-ink/70">{product.specs}</p>
+                    <div className="mt-auto flex items-center gap-2 pt-5">
+                      <a href={waProductUrl(product)} target="_blank" rel="noreferrer" className="btn-primary flex-1 !min-h-11 !px-4 !py-2.5 !text-xs">
+                        <MessageCircle size={15} /> Consultar no WhatsApp
+                      </a>
                       <button
                         type="button"
-                        onClick={() => addToCart(product)}
-                        className="rounded-full bg-dantas-blue px-4 py-3 text-sm font-black text-white transition hover:bg-dantas-navy"
+                        onClick={() => toggleCart(product)}
+                        aria-label={saved ? `Remover ${product.name} da lista` : `Salvar ${product.name} na lista`}
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border transition ${saved ? 'border-dantas-indigo bg-dantas-indigo text-white' : 'border-dantas-indigo/25 text-dantas-indigo hover:border-dantas-indigo'}`}
                       >
-                        Adicionar à lista
+                        {saved ? <Check size={17} /> : <ShoppingBag size={17} />}
                       </button>
                     </div>
                   </div>
                 </article>
-              ))}
+              );
+            })}
+            {!loading && visibleProducts.length === 0 && <p className="py-10 text-dantas-ink/65">Nenhum modelo encontrado com esses filtros.</p>}
+          </div>
+        )}
 
-              {!loading && visibleProducts.length === 0 && (
-                <p className="py-10 text-slate-500">
-                  Nenhum produto encontrado com esses filtros.
-                </p>
-              )}
-            </div>
-          )}
-
-          {hasMore && products.length > 0 && (
-            <div className="mt-10 flex justify-center">
-              <button
-                type="button"
-                onClick={() => loadProducts({ nextPage: page + 1, append: true })}
-                disabled={loadingMore}
-                className="rounded-full bg-dantas-navy px-6 py-3 text-sm font-black text-white transition hover:bg-dantas-blue disabled:cursor-wait disabled:opacity-60"
-              >
-                {loadingMore ? 'Carregando...' : 'Carregar mais produtos'}
-              </button>
-            </div>
-          )}
-        </section>
+        {hasMore && products.length > 0 && (
+          <div className="pt-4 text-center">
+            <button type="button" onClick={() => loadProducts({ nextPage: page + 1, append: true })} disabled={loadingMore} className="btn-secondary">
+              {loadingMore ? 'Carregando...' : 'Ver mais modelos'}
+            </button>
+          </div>
+        )}
       </div>
 
+      {cart.length > 0 && (
+        <div className="fixed bottom-4 left-4 z-40 flex items-center gap-3 rounded-full bg-dantas-navy px-4 py-2.5 text-white shadow-soft">
+          <span className="text-xs font-bold">{cart.length} na lista</span>
+          <a href={whatsAppListUrl} target="_blank" rel="noreferrer" className="rounded-full bg-dantas-coral px-3.5 py-1.5 text-xs font-bold text-white">Enviar no WhatsApp</a>
+        </div>
+      )}
+
       {selectedProduct && (
-        <div
-          className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
-          role="dialog"
-          aria-modal="true"
-          onClick={closeModal}
-        >
-          <div
-            className="relative flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] bg-white shadow-2xl sm:rounded-[2.5rem] lg:grid lg:grid-cols-[1.15fr_0.85fr]"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={closeModal}
-              aria-label="Fechar"
-              className="absolute right-4 top-4 z-20 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-slate-700 shadow-lg transition hover:scale-105 hover:bg-white"
-            >
-              <X size={22} />
+        <div className="fixed inset-0 z-[999] flex justify-end bg-dantas-navy/60 backdrop-blur-xs" role="dialog" aria-modal="true" onClick={() => setSelectedProduct(null)}>
+          <div className="relative flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white p-6 shadow-2xl sm:p-8" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={() => setSelectedProduct(null)} aria-label="Fechar" className="ml-auto grid h-11 w-11 place-items-center rounded-full border border-dantas-indigo/15 text-dantas-navy hover:bg-dantas-paper">
+              <X size={20} />
             </button>
-
-            <div className="max-h-[58vh] overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:max-h-[94vh]">
-              <ProductImageCarousel
-                images={selectedProduct.images}
-                fallbackImage={selectedProduct.image}
-                alt={selectedProduct.name}
-                variant="modal"
-              />
+            <div className="mt-4">
+              <ProductImageCarousel images={selectedProduct.images} fallbackImage={selectedProduct.image} alt={selectedProduct.name} variant="modal" />
             </div>
-
-            <div className="max-h-[36vh] overflow-y-auto p-6 sm:p-8 lg:max-h-[94vh]">
-              <p className="text-xs font-black uppercase tracking-[0.25em] text-dantas-red">
-                Ref: {selectedProduct.sku}
-              </p>
-
-              <h2 className="mt-3 text-3xl font-black leading-tight text-dantas-navy sm:text-4xl">
-                {selectedProduct.name}
-              </h2>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {selectedProduct.brand && (
-                  <span className="rounded-full bg-blue-50 px-4 py-2 text-xs font-black text-dantas-blue">
-                    {selectedProduct.brand}
-                  </span>
-                )}
-
-                {selectedProduct.category && (
-                  <span className="rounded-full bg-slate-100 px-4 py-2 text-xs font-black text-slate-600">
-                    {selectedProduct.category}
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-5 whitespace-pre-line text-base leading-8 text-slate-600">
-                {selectedProduct.specs}
-              </p>
-
-              {selectedCatalogLink && (
-                <div className="mt-5 rounded-2xl bg-blue-50 p-4">
-                  <p className="text-sm font-bold text-slate-700">Link direto deste produto</p>
-                  <a href={selectedCatalogLink} className="mt-1 block break-all text-sm font-black text-dantas-blue hover:underline">
-                    {selectedCatalogLink}
-                  </a>
-                </div>
-              )}
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => addToCart(selectedProduct)}
-                  className="rounded-full bg-dantas-blue px-5 py-3 text-sm font-black text-white transition hover:bg-dantas-navy"
-                >
-                  Adicionar à lista
-                </button>
-
-                <a
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${selectedWhatsAppText}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-full bg-emerald-500 px-5 py-3 text-center text-sm font-black text-white transition hover:bg-emerald-600"
-                >
-                  Consultar no WhatsApp
-                </a>
-              </div>
+            <p className="mt-6 text-xs font-bold uppercase tracking-[0.22em] text-dantas-terracota">Ref. {selectedProduct.sku}</p>
+            <h2 className="mt-2 text-3xl text-dantas-navy">{selectedProduct.name}</h2>
+            <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+              {selectedProduct.brand && <span className="rounded-full bg-dantas-paper px-3 py-1.5 text-dantas-indigo">{selectedProduct.brand}</span>}
+              {selectedProduct.category && <span className="rounded-full bg-dantas-paper px-3 py-1.5 text-dantas-ink/70">{selectedProduct.category}</span>}
+            </div>
+            <p className="mt-5 whitespace-pre-line text-base leading-7 text-dantas-ink/75">{selectedProduct.specs}</p>
+            {selectedCatalogLink && (
+              <a href={selectedCatalogLink} className="mt-4 block break-all text-xs font-semibold text-dantas-indigo underline">{selectedCatalogLink}</a>
+            )}
+            <div className="mt-auto flex flex-col gap-3 pt-8 sm:flex-row">
+              <a href={waProductUrl(selectedProduct)} target="_blank" rel="noreferrer" className="btn-primary flex-1">
+                <MessageCircle size={17} /> Consultar no WhatsApp
+              </a>
+              <button type="button" onClick={() => toggleCart(selectedProduct)} className="btn-secondary">
+                {inCart(selectedProduct.id) ? 'Na sua lista' : 'Salvar na lista'}
+              </button>
             </div>
           </div>
         </div>
