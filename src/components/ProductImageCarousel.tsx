@@ -78,7 +78,7 @@ export default function ProductImageCarousel({
               alt={alt}
               onError={() => setBroken((b) => ({ ...b, [idx]: true }))}
               className="h-full w-full select-none object-contain transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-              loading="lazy"
+              loading={variant === "modal" ? "eager" : "lazy"}
               decoding="async"
               draggable={false}
             />
@@ -108,7 +108,7 @@ export default function ProductImageCarousel({
               aria-label={`Selecionar imagem ${i + 1}`}
               className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition ${i === idx ? 'border-dantas-indigo' : 'border-transparent opacity-70 hover:opacity-100'}`}
             >
-              <img src={optimizedImageUrl(image, 160, 60)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+              <img src={optimizedImageUrl(image, 160, 60)} alt="" className="h-full w-full object-cover" loading={variant === "modal" ? "eager" : "lazy"} decoding="async" />
             </button>
           ))}
         </div>

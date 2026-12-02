@@ -177,7 +177,7 @@ export default function ProductCatalog({ products: initialProducts = [], initial
                   <div className="flex flex-1 flex-col pt-4">
                     <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.18em] text-dantas-terracota">
                       <span>Ref. {product.sku}</span>
-                      {product.brand && <span className="text-dantas-indigo/70">{product.brand}</span>}
+                      {product.brand && <span className="text-dantas-indigo">{product.brand}</span>}
                     </div>
                     <h3 className="mt-2 text-2xl leading-snug text-dantas-navy">
                       <button type="button" onClick={() => setSelectedProduct(product)} className="text-left hover:text-dantas-coral">{product.name}</button>
@@ -236,8 +236,8 @@ export default function ProductCatalog({ products: initialProducts = [], initial
               {selectedProduct.category && <span className="rounded-full bg-dantas-paper px-3 py-1.5 text-dantas-ink/70">{selectedProduct.category}</span>}
             </div>
             <p className="mt-5 whitespace-pre-line text-base leading-7 text-dantas-ink/75">{selectedProduct.specs}</p>
-            {selectedCatalogLink && (
-              <a href={selectedCatalogLink} className="mt-4 block break-all text-xs font-semibold text-dantas-indigo underline">{selectedCatalogLink}</a>
+            {selectedProduct.link && (
+              <a href={selectedProduct.link} className="mt-4 inline-block text-sm font-semibold text-dantas-indigo underline">Abrir página do modelo →</a>
             )}
             <div className="mt-auto flex flex-col gap-3 pt-8 sm:flex-row">
               <a href={waProductUrl(selectedProduct)} target="_blank" rel="noreferrer" className="btn-primary flex-1">

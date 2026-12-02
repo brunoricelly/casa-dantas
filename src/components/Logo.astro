@@ -2,7 +2,7 @@
 interface Props { class?: string; title?: string }
 const { class: cls = '', title = 'Casa Dantas' } = Astro.props;
 ---
-<svg class={cls} viewBox="0 0 120 100" role="img" aria-label={title} xmlns="http://www.w3.org/2000/svg">
+<svg class={cls} viewBox="0 0 120 100" role={title ? "img" : undefined} aria-label={title || undefined} aria-hidden={title ? undefined : "true"} xmlns="http://www.w3.org/2000/svg">
   <defs>
     <mask id="cd-behind" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="120">
       <rect x="-10" y="-10" width="140" height="120" fill="#fff"/>

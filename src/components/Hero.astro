@@ -25,12 +25,12 @@ const msg = encodeURIComponent('Olá, Casa Dantas! Vi o site e quero ver os mode
     </div>
     <div class="relative mx-auto grid w-full max-w-xl grid-cols-6 grid-rows-[auto_auto] gap-3 pb-14 sm:pb-0" data-reveal style="--i:2">
       <a href={main.href} class="group relative col-span-4 row-span-2 overflow-hidden rounded-2xl bg-white shadow-soft">
-        <img src={main.srcLg} alt={main.name} width="480" height="480" fetchpriority="high" class="aspect-[4/5] h-full w-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
-        <span class="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-dantas-indigo">{main.name}</span>
+        <img src={main.srcLg} alt="" width="480" height="480" fetchpriority="high" class="aspect-[4/5] h-full w-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+        <span class="sr-only">{main.name}</span>
       </a>
       {rest.slice(0, 2).map((s) => (
         <a href={s.href} class="group relative col-span-2 overflow-hidden rounded-2xl bg-white shadow-soft"><span class="sr-only">{s.name}</span>
-          <img src={s.src} alt={s.name} width="240" height="240" loading="eager" class="aspect-square w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
+          <img src={s.src} alt="" width="240" height="240" loading="eager" class="aspect-square w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
         </a>
       ))}
     </div>
