@@ -26,3 +26,10 @@ Editorial de varejo familiar: calor + confiança, produto como protagonista.
 
 ## Gates de entrega
 Build `astro check && astro build`; preview em staging separado; Playwright 1440 e 390 px sem overflow/erro de console; axe-core; Lighthouse mobile ≥ 95 em build de produção; fotos reais carregando; admin e catálogo intactos. Preview ≠ staging ≠ produção.
+
+## Correção após ver o logo original (Instagram @casadantasquixada, via Apify)
+Logo oficial: "D" itálico indigo + elipse aberta indigo/coral; wordmark CASA DANTAS em caixa-alta, sans humanista bold (tipo Optima), tracking aberto; slogan SEUS PÉS SEMPRE NA MODA em light, tracking largo, terracota. Letreiro da fachada: azul royal com letras brancas.
+Cores reais amostradas: indigo ~#3B3B98, coral ~#E8404A, terracota ~#B5483F (o site usava #0B3A8D/#D71920, mais frios e saturados).
+Decisão: base da paleta passa a ser indigo #3B3B98 + coral #E8404A + terracota #B5483F; manter azul royal só no letreiro/footer. Tipografia: humanista (ex.: Optima-like via Marcellus/Cormorant para títulos? avaliar) em vez de Fraunces; slogan sempre em caixa-alta com tracking largo.
+Fotografia: UGC/bastidor real da loja (vendedoras, cartazes de preço à mão). Preservar esse calor; sem banco de imagem.
+Fontes locais: brand/source/. Instagram 45,9 mil seguidores; Facebook 7,6 mil; fundada em maio/1973.
