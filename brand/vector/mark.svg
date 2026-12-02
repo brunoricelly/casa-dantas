@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" role="img" aria-label="Casa Dantas">
+  <defs>
+    <path id="d" fill-rule="evenodd" d="M30 18H56C76 18 90 32 90 50S76 82 56 82H30ZM44 31V69H55C67 69 76 61 76 50S67 31 55 31Z"/>
+    <mask id="behind" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="120">
+      <rect x="-10" y="-10" width="140" height="120" fill="#fff"/>
+      <path d="M30 18H56C76 18 90 32 90 50S76 82 56 82H30Z" transform="skewX(-12) translate(10 0)" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+    </mask>
+    <clipPath id="front"><rect x="-10" y="56" width="140" height="60"/></clipPath>
+  </defs>
+  <g transform="rotate(-14 60 54)">
+    <ellipse cx="60" cy="54" rx="56" ry="19" fill="none" stroke="#F22D38" stroke-width="6.5" mask="url(#behind)"/>
+  </g>
+  <use href="#d" transform="skewX(-12) translate(10 0)" fill="#393B91"/>
+  <g transform="rotate(-14 60 54)" clip-path="url(#front)">
+    <ellipse cx="60" cy="54" rx="56" ry="19" fill="none" stroke="#F22D38" stroke-width="6.5"/>
+  </g>
+</svg>
