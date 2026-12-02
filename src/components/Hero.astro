@@ -11,8 +11,8 @@ const msg = encodeURIComponent('Olá, Casa Dantas! Vi o site e quero ver os mode
     <div>
       <span class="eyebrow" data-reveal style="--i:0">Quixadá · desde maio de 1973</span>
       <h1 class="mt-6 text-[clamp(2.6rem,7vw,5.2rem)] leading-[.98] tracking-[-0.015em] text-dantas-navy">
-        <span class="block overflow-hidden"><span class="block" data-clip style="--i:1">Seus pés</span></span>
-        <span class="block overflow-hidden"><span class="block" data-clip style="--i:2">sempre <em class="text-dantas-coral">na moda.</em></span></span>
+        <span class="block overflow-hidden"><span class="block pb-1" data-clip style="--i:1">Seus pés</span></span>
+        <span class="block overflow-hidden"><span class="block pb-1" data-clip style="--i:2">sempre <em class="text-dantas-coral">na moda.</em></span></span>
       </h1>
       <p class="mt-6 max-w-xl text-lg leading-8 text-dantas-ink/75" data-reveal style="--i:3">Mais de 50 anos vestindo as famílias de Quixadá. Veja os modelos que chegaram e fale direto com nossas vendedoras no WhatsApp.</p>
       <div class="mt-8 flex flex-col gap-3 sm:flex-row" data-reveal style="--i:4">
@@ -20,17 +20,17 @@ const msg = encodeURIComponent('Olá, Casa Dantas! Vi o site e quero ver os mode
         <a href="/catalogo" class="btn-secondary">Explorar o catálogo</a>
       </div>
       <p class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-dantas-ink/70" data-reveal style="--i:5">
-        <span>★ 46 mil seguidores no Instagram</span><span aria-hidden="true">·</span><span>Rua Francisco Enéas de Lima, 1891</span>
+        <span>★ 46 mil seguidores no Instagram</span><span aria-hidden="true" class="hidden sm:inline">·</span><span>Rua Francisco Enéas de Lima, 1891</span>
       </p>
     </div>
     <div class="relative mx-auto grid w-full max-w-xl grid-cols-6 grid-rows-[auto_auto] gap-3" data-reveal style="--i:2">
       <a href={main.href} class="group relative col-span-4 row-span-2 overflow-hidden rounded-2xl bg-white shadow-soft">
-        <img src={main.srcLg} alt={main.name} width="480" height="480" fetchpriority="high" class="aspect-[4/5] h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+        <img src={main.srcLg} alt={main.name} width="480" height="480" fetchpriority="high" class="aspect-[4/5] h-full w-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
         <span class="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-dantas-indigo">{main.name}</span>
       </a>
       {rest.slice(0, 2).map((s) => (
         <a href={s.href} class="group col-span-2 overflow-hidden rounded-2xl bg-white shadow-soft">
-          <img src={s.src} alt={s.name} width="240" height="240" loading="eager" class="aspect-square w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
+          <img src={s.src} alt={s.name} width="240" height="240" loading="eager" class="aspect-square w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
         </a>
       ))}
     </div>

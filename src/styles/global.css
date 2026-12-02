@@ -89,9 +89,8 @@
   transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out);
   transition-delay: calc(var(--i, 0) * 70ms);
 }
-[data-clip] { clip-path: inset(0 0 100% 0); }
-[data-clip].is-in { clip-path: inset(0); transition: clip-path 900ms var(--ease-out); transition-delay: calc(var(--i, 0) * 120ms); }
-.js-off [data-reveal], .js-off [data-clip] { opacity: 1; transform: none; clip-path: none; }
+[data-clip] { transform: translateY(105%); }
+[data-clip].is-in { transform: none; transition: transform 800ms var(--ease-out); transition-delay: calc(var(--i, 0) * 110ms); }
 
 .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
 .marquee:hover { animation-play-state: paused; }
@@ -110,7 +109,7 @@
 .wa-fab { animation: wa-pulse 2.4s ease-out 3; }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal], [data-clip] { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none !important; }
+  [data-reveal], [data-clip] { opacity: 1 !important; transform: none !important; transition: none !important; }
   .marquee { animation: none; }
   .wa-fab, .hero-in .logo-orbit { animation: none; }
   .scroll-progress { display: none; }
