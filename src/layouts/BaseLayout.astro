@@ -75,8 +75,8 @@ const canonicalUrl = new URL(canonical, site.domain).toString();
         var els = document.querySelectorAll('[data-reveal],[data-clip]');
         if (rm || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); }
         else {
-          var io = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('is-in'); io.unobserve(x.target); } }); }, { threshold: .15, rootMargin: '0px 0px -8% 0px' });
-          els.forEach(function (e) { io.observe(e); });
+          var io = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { (x.target._t || [x.target]).forEach(function (t) { t.classList.add('is-in'); }); io.unobserve(x.target); } }); }, { threshold: .1, rootMargin: '0px 0px -6% 0px' });
+          els.forEach(function (e) { if (e.hasAttribute('data-clip')) { var h = e.parentElement; (h._t = h._t || []).push(e); io.observe(h); } else { io.observe(e); } });
           var bar = document.getElementById('scroll-progress'), mq = document.querySelector('[data-marquee]'), last = scrollY, tick = false;
           addEventListener('scroll', function () {
             if (tick) return; tick = true;
