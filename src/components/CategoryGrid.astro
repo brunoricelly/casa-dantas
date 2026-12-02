@@ -1,30 +1,59 @@
 ---
+import { categoryThumbs } from '@/data/hero';
+
 const list = [
-  { name: 'Feminino', slug: 'feminino', note: '95 modelos' },
-  { name: 'Rasteiras', slug: 'rasteiras', note: '30 modelos' },
-  { name: 'Tamancos', slug: 'tamancos', note: '29 modelos' },
-  { name: 'Papetes', slug: 'papetes', note: '15 modelos' },
-  { name: 'Scarpins', slug: 'scarpins', note: '10 modelos' },
-  { name: 'Esportivo', slug: 'esportivo', note: '4 modelos' },
-  { name: 'Infantil', slug: 'infantil', note: '3 modelos' },
+  { name: 'Feminino', slug: 'feminino', note: '95 modelos', thumb: categoryThumbs.feminino },
+  { name: 'Rasteiras', slug: 'rasteiras', note: '30 modelos', thumb: categoryThumbs.rasteiras },
+  { name: 'Tamancos', slug: 'tamancos', note: '29 modelos', thumb: categoryThumbs.tamancos },
+  { name: 'Papetes', slug: 'papetes', note: '15 modelos', thumb: categoryThumbs.papetes },
+  { name: 'Scarpins', slug: 'scarpins', note: '10 modelos', thumb: categoryThumbs.scarpins },
+  { name: 'Esportivo', slug: 'esportivo', note: '4 modelos', thumb: categoryThumbs.esportivo },
+  { name: 'Infantil', slug: 'infantil', note: '3 modelos', thumb: categoryThumbs.infantil },
 ];
 ---
-<section class="py-16 sm:py-24">
-  <div class="container-page grid gap-10 lg:grid-cols-[.8fr_1.2fr]">
-    <div data-reveal>
-      <span class="eyebrow">Categorias</span>
-      <h2 class="section-title mt-5">Ache o seu par por estilo.</h2>
-      <p class="mt-4 max-w-sm text-dantas-ink/70">Escolha a linha e veja os modelos que a loja tem agora.</p>
+<section id="categorias" class="py-12 sm:py-20">
+  <div class="container-page">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between" data-reveal>
+      <div>
+        <span class="eyebrow">Categorias</span>
+        <h2 class="section-title mt-4">Ache o seu par por estilo.</h2>
+      </div>
+      <p class="max-w-sm text-sm leading-6 text-dantas-ink/70 sm:text-base">
+        Deslize no celular ou toque na linha para ver os modelos disponíveis agora na loja.
+      </p>
     </div>
-    <ul class="divide-y divide-dantas-indigo/15 border-y border-dantas-indigo/15">
+
+    <!-- Mobile-first horizontal snap cards + Desktop responsive grid -->
+    <div class="no-scrollbar -mx-4 mt-7 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
       {list.map((c, i) => (
-        <li data-reveal style={`--i:${i}`}>
-          <a href={`/catalogo?categoria=${c.slug}`} class="group flex min-h-[64px] items-center justify-between gap-4 py-4">
-            <span class="font-display text-3xl text-dantas-navy transition-transform duration-200 ease-out group-hover:translate-x-2 sm:text-4xl">{c.name}</span>
-            <span class="flex items-center gap-4 text-sm font-semibold text-dantas-terracota">{c.note}<span aria-hidden="true" class="text-xl text-dantas-coral transition-transform duration-200 group-hover:translate-x-1">→</span></span>
-          </a>
-        </li>
+        <a
+          href={`/catalogo?categoria=${c.slug}`}
+          data-reveal
+          style={`--i:${i}`}
+          class="group flex w-[68vw] max-w-[240px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-dantas-indigo/12 bg-white p-3.5 shadow-soft transition-transform duration-200 active:scale-[0.98] sm:w-auto sm:max-w-none sm:hover:-translate-y-1"
+        >
+          <div class="relative aspect-[4/3] overflow-hidden rounded-xl bg-dantas-paper p-3">
+            <img
+              src={c.thumb}
+              alt=""
+              width="240"
+              height="180"
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+            />
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-2xl text-dantas-navy">{c.name}</h3>
+              <p class="text-xs font-semibold text-dantas-terracota">{c.note}</p>
+            </div>
+            <span aria-hidden="true" class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-dantas-paper text-lg font-bold text-[#D61F2A] transition-transform duration-200 group-hover:translate-x-0.5">
+              →
+            </span>
+          </div>
+        </a>
       ))}
-    </ul>
+    </div>
   </div>
 </section>

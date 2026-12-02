@@ -2,14 +2,13 @@
 import { navigation, site } from '@/data/site';
 import Logo from '@/components/Logo.astro';
 ---
-<footer class="bg-dantas-navy text-white">
-  <div class="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_.8fr_1fr]">
+<footer class="bg-dantas-navy pb-20 text-white sm:pb-0">
+  <div class="container-page grid gap-10 py-12 sm:py-14 md:grid-cols-[1.4fr_.8fr_1fr]">
     <div>
       <div class="flex items-center gap-3">
-        <span class="rounded-xl bg-white p-1.5"><Logo class="h-9 w-11" title="" /></span>
-        <span class="font-display text-2xl uppercase tracking-[0.06em]">Casa Dantas</span>
+        <Logo variant="footer" interactive class="h-16 w-[73px] sm:h-20 sm:w-[91px]" />
       </div>
-      <p class="mt-4 max-w-sm text-white/75">Desde maio de 1973 em Quixadá, vestindo as famílias da cidade com moda, conforto e atendimento de perto.</p>
+      <p class="mt-4 max-w-sm text-sm leading-6 text-white/80 sm:text-base">Desde maio de 1973 em Quixadá, vestindo as famílias da cidade com moda, conforto e atendimento de perto.</p>
       <p class="mt-4 text-xs font-semibold uppercase tracking-[0.28em] text-[#ff8f95]">{site.slogan}</p>
     </div>
     <nav aria-label="Rodapé">

@@ -2,22 +2,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-dantas-indigo: #393B91;
+  --color-dantas-indigo: #414097;
   --color-dantas-navy: #1E2057;
-  --color-dantas-coral: #F22D38;
+  --color-dantas-coral: #F72D37;
   --color-dantas-terracota: #B5483F;
   --color-dantas-royal: #1F3FA8;
   --color-dantas-paper: #FAF8F5;
   --color-dantas-ink: #16173A;
-  /* aliases mantidos para as páginas ainda não migradas */
-  --color-dantas-blue: #393B91;
-  --color-dantas-red: #F22D38;
+  /* aliases mantidos para compatibilidade */
+  --color-dantas-blue: #414097;
+  --color-dantas-red: #F72D37;
   --color-dantas-gold: #F5B52E;
   --color-dantas-cream: #FAF8F5;
   --font-display: "DM Serif Display", Georgia, serif;
   --font-body: Figtree, ui-sans-serif, system-ui, sans-serif;
   --shadow-soft: 0 1px 2px rgb(30 32 87 / .06), 0 12px 32px -12px rgb(30 32 87 / .18);
-  --shadow-glow: 0 10px 30px -10px rgb(242 45 56 / .5);
+  --shadow-glow: 0 10px 30px -10px rgb(214 31 42 / .48);
   --ease-out: cubic-bezier(.23, 1, .32, 1);
 }
 
@@ -32,15 +32,27 @@
 
 @layer base {
   :root { color-scheme: light; }
-  html { scroll-behavior: smooth; }
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
   body {
     background: var(--color-dantas-paper);
     font-family: var(--font-body);
     color: var(--color-dantas-ink);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
   h1, h2, h3 { font-family: var(--font-display); font-weight: 400; }
+  button, a, [role="button"], summary {
+    touch-action: manipulation;
+  }
+  input, textarea, select {
+    font-size: 16px;
+  }
   ::selection { background: var(--color-dantas-coral); color: white; }
   :focus-visible { outline: 3px solid var(--color-dantas-coral); outline-offset: 3px; border-radius: 6px; }
 }
@@ -49,38 +61,116 @@
   .eyebrow {
     display: inline-flex; align-items: center; gap: .6rem;
     font-size: .75rem; line-height: 1rem; font-weight: 700;
-    text-transform: uppercase; letter-spacing: .24em;
+    text-transform: uppercase; letter-spacing: .22em;
     color: var(--color-dantas-terracota);
   }
-  .eyebrow::before { content: ""; width: 1.75rem; height: 2px; background: var(--color-dantas-coral); }
+  .eyebrow::before { content: ""; width: 1.5rem; height: 2px; background: #D61F2A; }
 
   .btn-primary, .btn-secondary {
     position: relative; overflow: hidden;
     display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-    border-radius: 9999px; padding: .85rem 1.6rem;
+    border-radius: 9999px; padding: .85rem 1.5rem;
     font-size: .95rem; line-height: 1.25rem; font-weight: 700;
     transition: transform 160ms var(--ease-out), background-color 160ms, box-shadow 160ms, border-color 160ms;
     min-height: 48px;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .btn-primary { background: #D61F2A; color: #fff; box-shadow: var(--shadow-glow); }
   .btn-primary::after {
     content: ""; position: absolute; inset: 0; transform: translateX(-120%) skewX(-18deg);
     background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent);
   }
-  .btn-secondary { border: 1.5px solid var(--color-dantas-indigo); color: var(--color-dantas-indigo); background: transparent; }
+  .btn-secondary { border: 1.5px solid var(--color-dantas-indigo); color: var(--color-dantas-indigo); background: #fff; }
   .btn-primary:active, .btn-secondary:active { transform: scale(.97); }
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover { background: #b81822; }
     .btn-primary:hover::after { transform: translateX(120%) skewX(-18deg); transition: transform 600ms var(--ease-out); }
     .btn-secondary:hover { background: var(--color-dantas-indigo); color: #fff; }
   }
-  .card { border-radius: 1.25rem; border: 1px solid rgb(57 59 145 / .1); background: #fff; box-shadow: var(--shadow-soft); }
+  .card { border-radius: 1.25rem; border: 1px solid rgb(65 64 151 / .12); background: #fff; box-shadow: var(--shadow-soft); }
   .section-title {
     font-family: var(--font-display);
-    font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.05; font-weight: 400;
+    font-size: clamp(1.85rem, 4.4vw, 3.25rem); line-height: 1.06; font-weight: 400;
     letter-spacing: -0.01em; color: var(--color-dantas-navy); text-wrap: balance;
   }
   .bg-brand-radial { background: var(--color-dantas-paper); }
+
+  /* Hide scrollbars cleanly on horizontal mobile snap rails */
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- 3D Original Logo Stage ---------- */
+.logo-3d-stage {
+  perspective: 900px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.logo-3d-card {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: auto;
+  transform-style: preserve-3d;
+  background: #ffffff;
+  border: 1px solid rgb(65 64 151 / .14);
+  box-shadow:
+    0 1px 0 #e8e6f3,
+    0 2px 0 #dcd9ec,
+    0 3px 0 #cfcbe4,
+    0 14px 28px -10px rgb(30 32 87 / .26),
+    0 4px 10px -2px rgb(65 64 151 / .14);
+  transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+  will-change: transform;
+  overflow: hidden;
+}
+.logo-3d-card--showcase {
+  box-shadow:
+    0 1px 0 #eceaf6,
+    0 2px 0 #e0ddf0,
+    0 4px 0 #d2cee6,
+    0 6px 0 #c4bfe0,
+    0 22px 42px -14px rgb(30 32 87 / .32),
+    0 8px 18px -4px rgb(247 45 55 / .14);
+}
+.logo-3d-img {
+  display: block;
+  transform: translateZ(14px);
+  backface-visibility: hidden;
+}
+.logo-3d-sheen {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgb(255 255 255 / .55) 48%,
+    rgb(255 255 255 / .12) 54%,
+    transparent 64%
+  );
+  transform: translateX(-110%) translateZ(20px);
+  animation: logo-sheen 5.5s var(--ease-out) infinite;
+}
+.logo-3d-float {
+  animation: logo-3d-float 6.5s ease-in-out infinite;
+}
+.logo-3d-card:active {
+  transform: perspective(900px) scale(.97) rotateX(2deg);
+}
+
+@keyframes logo-3d-float {
+  0%, 100% { transform: rotateX(3deg) rotateY(-5deg) translateY(0px); }
+  50% { transform: rotateX(-3deg) rotateY(5deg) translateY(-4px); }
+}
+@keyframes logo-sheen {
+  0%, 62% { transform: translateX(-110%) translateZ(20px); opacity: 0; }
+  72% { opacity: 1; }
+  100% { transform: translateX(110%) translateZ(20px); opacity: 0; }
 }
 
 /* ---------- Motion ---------- */
@@ -94,16 +184,14 @@
 [data-clip].is-in { transform: none; transition: transform 800ms var(--ease-out); transition-delay: calc(var(--i, 0) * 110ms); }
 
 .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
-.marquee:hover { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) {
+  .marquee:hover { animation-play-state: paused; }
+}
 @keyframes marquee { to { transform: translateX(-50%); } }
-
-@keyframes orbit-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.logo-orbit { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.hero-in .logo-orbit { animation: orbit-draw 1100ms var(--ease-out) both; }
 
 .scroll-progress {
   position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60;
-  background: var(--color-dantas-coral); transform-origin: 0 50%; transform: scaleX(0);
+  background: #D61F2A; transform-origin: 0 50%; transform: scaleX(0);
 }
 
 @keyframes wa-pulse { 0% { box-shadow: 0 0 0 0 rgb(37 211 102 / .45); } 100% { box-shadow: 0 0 0 18px rgb(37 211 102 / 0); } }
@@ -111,8 +199,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal], [data-clip] { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .marquee { animation: none; }
-  .wa-fab, .hero-in .logo-orbit { animation: none; }
+  .marquee, .wa-fab, .logo-3d-float, .logo-3d-sheen { animation: none !important; }
+  .logo-3d-card { transform: none !important; transition: none !important; }
   .scroll-progress { display: none; }
   html { scroll-behavior: auto; }
 }

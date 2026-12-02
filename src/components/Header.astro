@@ -4,20 +4,24 @@ import Logo from '@/components/Logo.astro';
 const path = Astro.url.pathname;
 ---
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
-<header class="sticky top-0 z-50 border-b border-dantas-indigo/10 bg-dantas-paper/90 backdrop-blur-xl">
-  <div class="container-page flex h-[72px] items-center justify-between gap-6">
-    <a href="/" class="group flex items-center gap-3" >
-      <Logo class="h-10 w-12 transition-transform duration-200 group-active:scale-95" title="" />
-      <div class="leading-none">
-        <div class="font-display text-[1.35rem] uppercase tracking-[0.06em] text-dantas-indigo">Casa Dantas</div>
-        <div class="mt-1 hidden text-[9.5px] font-semibold uppercase tracking-[0.28em] text-dantas-terracota sm:block">Seus pés sempre na moda</div>
-      </div>
+<header class="sticky top-0 z-50 border-b border-dantas-indigo/10 bg-dantas-paper/92 backdrop-blur-xl">
+  <div class="container-page flex h-[74px] items-center justify-between gap-4">
+    <a href="/" class="group flex items-center gap-3 rounded-xl focus-visible:outline-offset-4">
+      <Logo variant="badge" interactive class="h-12 w-[55px] sm:h-14 sm:w-[64px]" />
+      <span class="hidden border-l border-dantas-indigo/15 pl-3 text-[11px] font-bold uppercase tracking-[0.2em] text-dantas-terracota sm:inline-block">
+        Quixadá · 1973
+      </span>
     </a>
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
       {navigation.map((item) => (
-        <a href={item.href} aria-current={path === item.href ? 'page' : undefined}
-          class:list={['relative px-4 py-2 text-sm font-semibold text-dantas-ink/80 transition-colors hover:text-dantas-indigo',
-            path === item.href && 'text-dantas-indigo after:absolute after:inset-x-4 after:-bottom-0.5 after:h-0.5 after:bg-dantas-coral']}>
+        <a
+          href={item.href}
+          aria-current={path === item.href ? 'page' : undefined}
+          class:list={[
+            'relative px-4 py-2 text-sm font-semibold text-dantas-ink/80 transition-colors hover:text-dantas-indigo',
+            path === item.href && 'text-dantas-indigo after:absolute after:inset-x-4 after:-bottom-0.5 after:h-0.5 after:bg-[#D61F2A]',
+          ]}
+        >
           {item.label}
         </a>
       ))}
@@ -26,10 +30,21 @@ const path = Astro.url.pathname;
       <a href={site.whatsappLink} target="_blank" rel="noreferrer" class="btn-primary !py-2.5">Falar no WhatsApp</a>
     </div>
     <details class="relative lg:hidden">
-      <summary class="flex min-h-12 min-w-12 cursor-pointer list-none items-center justify-center rounded-full border border-dantas-indigo/25 px-4 text-sm font-bold text-dantas-indigo">Menu</summary>
-      <div class="absolute right-0 top-14 w-[min(88vw,320px)] rounded-2xl border border-dantas-indigo/10 bg-white p-3 shadow-soft">
+      <summary class="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full border border-dantas-indigo/25 bg-white px-4 text-sm font-bold text-dantas-indigo shadow-xs transition active:scale-95">
+        Menu
+      </summary>
+      <div class="absolute right-0 top-14 w-[min(88vw,320px)] rounded-2xl border border-dantas-indigo/12 bg-white p-3 shadow-soft">
         {navigation.map((item) => (
-          <a href={item.href} class="block rounded-xl px-4 py-3.5 font-semibold text-dantas-ink hover:bg-dantas-paper">{item.label}</a>
+          <a
+            href={item.href}
+            aria-current={path === item.href ? 'page' : undefined}
+            class:list={[
+              'block rounded-xl px-4 py-3.5 font-semibold transition active:scale-[0.98]',
+              path === item.href ? 'bg-dantas-indigo/8 text-dantas-indigo' : 'text-dantas-ink hover:bg-dantas-paper',
+            ]}
+          >
+            {item.label}
+          </a>
         ))}
         <a href={site.whatsappLink} target="_blank" rel="noreferrer" class="btn-primary mt-2 w-full">Falar no WhatsApp</a>
       </div>

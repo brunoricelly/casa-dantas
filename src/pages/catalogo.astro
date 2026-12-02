@@ -5,15 +5,16 @@ import ProductCatalog from '@/components/ProductCatalog';
 const initialCategory = Astro.url.searchParams.get('categoria') || 'todos';
 ---
 <BaseLayout title="Catálogo | Casa Dantas Quixadá" description="Catálogo online Casa Dantas com calçados femininos, esportivos e infantis em Quixadá-CE.">
-  <section class="py-14 sm:py-20">
+  <section class="pt-8 pb-6 sm:py-14">
     <div class="container-page">
       <span class="eyebrow">Catálogo Casa Dantas</span>
-      <h1 class="mt-5 max-w-3xl text-4xl leading-tight text-dantas-navy sm:text-6xl">Escolha seus modelos e consulte no WhatsApp.</h1>
-      <p class="mt-4 max-w-2xl text-lg leading-8 text-dantas-ink/75">Filtre por estilo, salve os pares que gostou e fale direto com nossas vendedoras para confirmar numeração.</p>
+      <h1 class="mt-4 max-w-3xl text-4xl leading-tight text-dantas-navy sm:mt-5 sm:text-6xl">Escolha seus modelos e consulte no WhatsApp.</h1>
+      <p class="mt-3 max-w-2xl text-base leading-7 text-dantas-ink/75 sm:mt-4 sm:text-lg sm:leading-8">Filtre por estilo, salve os pares que gostou e fale direto com nossas vendedoras para confirmar numeração.</p>
     </div>
   </section>
-  <section class="pb-20">
+  <section class="pb-28 sm:pb-20">
     <div class="container-page">
+      <h2 class="sr-only">Lista de produtos</h2>
       <ProductCatalog client:load initialCategory={initialCategory} />
     </div>
   </section>

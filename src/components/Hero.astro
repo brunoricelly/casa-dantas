@@ -1,45 +1,43 @@
 ---
 import { site } from '@/data/site';
 import { heroShoes } from '@/data/hero';
-import Logo from '@/components/Logo.astro';
-const [main, ...rest] = heroShoes;
+import HeroShowcaseCarousel from '@/components/HeroShowcaseCarousel';
 const msg = encodeURIComponent('Olá, Casa Dantas! Vi o site e quero ver os modelos novos.');
 ---
 <section class="hero-in relative overflow-hidden bg-dantas-paper">
-  <Logo class="pointer-events-none absolute -right-24 -top-10 hidden h-[34rem] w-auto opacity-[.05] lg:block" title="" />
-  <div class="container-page grid items-center gap-10 py-12 sm:py-16 lg:min-h-[640px] lg:grid-cols-[1.05fr_.95fr] lg:py-20">
+  <div class="container-page grid items-center gap-6 py-6 sm:gap-8 sm:py-10 lg:grid-cols-[.92fr_1.08fr] lg:py-10">
     <div>
       <span class="eyebrow" data-reveal style="--i:0">Quixadá · desde maio de 1973</span>
-      <h1 class="mt-6 text-[clamp(2.6rem,7vw,5.2rem)] leading-[.98] tracking-[-0.015em] text-dantas-navy">
+      <h1 class="mt-4 text-[clamp(2.35rem,8.5vw,5rem)] leading-[.98] tracking-[-0.015em] text-dantas-navy sm:mt-5">
         <span class="block overflow-hidden"><span class="block pb-1" data-clip style="--i:1">Seus pés</span></span>
-        <span class="block overflow-hidden"><span class="block pb-1" data-clip style="--i:2">sempre <em class="text-dantas-coral">na moda.</em></span></span>
+        <span class="block overflow-hidden"><span class="block pb-1" data-clip style="--i:2">sempre <em class="text-[#D61F2A]">na moda.</em></span></span>
       </h1>
-      <p class="mt-6 max-w-xl text-lg leading-8 text-dantas-ink/75" data-reveal style="--i:3">Mais de 50 anos vestindo as famílias de Quixadá. Veja os modelos que chegaram e fale direto com nossas vendedoras no WhatsApp.</p>
-      <div class="mt-8 flex flex-col gap-3 sm:flex-row" data-reveal style="--i:4">
-        <a href={`${site.whatsappLink}?text=${msg}`} target="_blank" rel="noreferrer" class="btn-primary">Ver modelos no WhatsApp</a>
-        <a href="/catalogo" class="btn-secondary">Explorar o catálogo</a>
+      <p class="mt-4 max-w-xl text-base leading-7 text-dantas-ink/75 sm:mt-5 sm:text-lg sm:leading-8" data-reveal style="--i:3">
+        Mais de 50 anos vestindo as famílias de Quixadá. Deslize pelos modelos reais da loja e fale direto com nossas vendedoras no WhatsApp.
+      </p>
+      <div class="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row" data-reveal style="--i:4">
+        <a href={`${site.whatsappLink}?text=${msg}`} target="_blank" rel="noreferrer" class="btn-primary w-full sm:w-auto">Ver modelos no WhatsApp</a>
+        <a href="/catalogo" class="btn-secondary w-full sm:w-auto">Explorar o catálogo</a>
       </div>
-      <p class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-dantas-ink/70" data-reveal style="--i:5">
-        <span>★ 46 mil seguidores no Instagram</span><span aria-hidden="true" class="hidden sm:inline">·</span><span>Rua Francisco Enéas de Lima, 1891</span>
+      <p class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-dantas-ink/70 sm:mt-7 sm:text-sm" data-reveal style="--i:5">
+        <span>★ 46 mil seguidores no Instagram</span>
+        <span aria-hidden="true" class="hidden sm:inline">·</span>
+        <span>Rua Francisco Enéas de Lima, 1891</span>
       </p>
     </div>
-    <div class="relative mx-auto grid w-full max-w-xl grid-cols-6 grid-rows-[auto_auto] gap-3 pb-14 sm:pb-0" data-reveal style="--i:2">
-      <a href={main.href} class="group relative col-span-4 row-span-2 overflow-hidden rounded-2xl bg-white shadow-soft">
-        <img src={main.src} srcset={`${main.src} 640w, ${main.srcLg} 960w`} sizes="(max-width: 640px) 60vw, 480px" alt="" width="480" height="480" fetchpriority="high" class="aspect-[4/5] h-full w-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
-        <span class="sr-only">{main.name}</span>
-      </a>
-      {rest.slice(0, 2).map((s) => (
-        <a href={s.href} class="group relative col-span-2 overflow-hidden rounded-2xl bg-white shadow-soft"><span class="sr-only">{s.name}</span>
-          <img src={s.src} alt="" width="240" height="240" loading="eager" class="aspect-square w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
-        </a>
-      ))}
+
+    <div class="min-w-0" data-reveal style="--i:2">
+      <HeroShowcaseCarousel client:idle slides={heroShoes} whatsappLink={site.whatsappLink} />
     </div>
   </div>
+
   <div class="border-y border-dantas-indigo/10 bg-dantas-indigo py-3 text-white" aria-hidden="true">
     <div class="marquee" data-marquee>
       {[0, 1].map(() => (
-        <div class="flex shrink-0 items-center gap-8 pr-8 text-sm font-semibold uppercase tracking-[0.28em]">
-          {['Rasteiras', 'Tamancos', 'Papetes', 'Scarpins', 'Infantil', 'Esportivo'].map((t) => <><span>{t}</span><span class="text-dantas-coral">✦</span></>)}
+        <div class="flex shrink-0 items-center gap-8 pr-8 text-xs font-semibold uppercase tracking-[0.28em] sm:text-sm">
+          {['Feminino', 'Rasteiras', 'Tamancos', 'Papetes', 'Scarpins', 'Esportivo', 'Infantil'].map((t) => (
+            <><span>{t}</span><span class="text-[#ff8f95]">✦</span></>
+          ))}
         </div>
       ))}
     </div>

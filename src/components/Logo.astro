@@ -1,20 +1,67 @@
 ---
-interface Props { class?: string; title?: string }
-const { class: cls = '', title = 'Casa Dantas' } = Astro.props;
+interface Props {
+  class?: string;
+  variant?: 'badge' | 'showcase' | 'footer';
+  interactive?: boolean;
+  alt?: string;
+}
+const {
+  class: cls = '',
+  variant = 'badge',
+  interactive = false,
+  alt = 'Casa Dantas — Seus pés sempre na moda',
+} = Astro.props;
+
+const cardClasses =
+  variant === 'showcase'
+    ? 'logo-3d-card logo-3d-card--showcase logo-3d-float rounded-2xl p-2.5 sm:p-3.5'
+    : variant === 'footer'
+      ? 'logo-3d-card rounded-xl p-1.5'
+      : 'logo-3d-card rounded-xl p-1';
 ---
-<svg class={cls} viewBox="0 0 120 100" role={title ? "img" : undefined} aria-label={title || undefined} aria-hidden={title ? undefined : "true"} xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <mask id="cd-behind" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="120">
-      <rect x="-10" y="-10" width="140" height="120" fill="#fff"/>
-      <path d="M30 18H56C76 18 90 32 90 50S76 82 56 82H30Z" transform="skewX(-12) translate(10 0)" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
-    </mask>
-    <clipPath id="cd-front"><rect x="-10" y="56" width="140" height="60"/></clipPath>
-  </defs>
-  <g transform="rotate(-14 60 54)">
-    <ellipse class="logo-orbit" pathLength="1" cx="60" cy="54" rx="56" ry="19" fill="none" stroke="#F22D38" stroke-width="6.5" mask="url(#cd-behind)"/>
-  </g>
-  <path fill="#393B91" fill-rule="evenodd" transform="skewX(-12) translate(10 0)" d="M30 18H56C76 18 90 32 90 50S76 82 56 82H30ZM44 31V69H55C67 69 76 61 76 50S67 31 55 31Z"/>
-  <g transform="rotate(-14 60 54)" clip-path="url(#cd-front)">
-    <ellipse cx="60" cy="54" rx="56" ry="19" fill="none" stroke="#F22D38" stroke-width="6.5"/>
-  </g>
-</svg>
+<span class:list={['logo-3d-stage', cls]} data-logo-3d={interactive ? 'true' : undefined}>
+  <span class={cardClasses} data-logo-card>
+    <img
+      src="/brand/logo-original.webp"
+      width="530"
+      height="464"
+      alt={alt}
+      loading="eager"
+      decoding="async"
+      class="logo-3d-img h-full w-auto max-w-none select-none object-contain"
+      draggable="false"
+    />
+    <span class="logo-3d-sheen" aria-hidden="true"></span>
+  </span>
+</span>
+
+{interactive && (
+  <script is:inline>
+    (function () {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      document.querySelectorAll('[data-logo-3d="true"]').forEach(function (stage) {
+        var card = stage.querySelector('[data-logo-card]');
+        if (!card || stage.dataset.bound) return;
+        stage.dataset.bound = '1';
+        var raf = 0;
+        stage.addEventListener('pointermove', function (e) {
+          var r = stage.getBoundingClientRect();
+          var nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+          var ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+          if (raf) cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(function () {
+            card.style.animation = 'none';
+            card.style.transform =
+              'rotateX(' + (-ny * 10).toFixed(2) + 'deg) rotateY(' + (nx * 12).toFixed(2) + 'deg) translateZ(8px)';
+          });
+        });
+        stage.addEventListener('pointerleave', function () {
+          if (raf) cancelAnimationFrame(raf);
+          card.style.transform = '';
+          card.style.animation = '';
+        });
+      });
+    })();
+  </script>
+)}

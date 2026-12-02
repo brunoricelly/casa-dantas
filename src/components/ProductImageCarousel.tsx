@@ -84,9 +84,9 @@ export default function ProductImageCarousel({
             />
           </button>
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-semibold uppercase tracking-[0.2em] text-dantas-indigo/45">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-semibold uppercase tracking-[0.2em] text-dantas-indigo/80">
             <span>Casa Dantas</span>
-            <span className="text-[11px] tracking-normal text-dantas-ink/45">Foto disponível no WhatsApp</span>
+            <span className="text-[11px] tracking-normal text-dantas-ink/75">Foto disponível no WhatsApp</span>
           </div>
         )}
 

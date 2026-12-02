@@ -1,13 +1,19 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Logo from '@/components/Logo.astro';
 import { site } from '@/data/site';
 ---
 <BaseLayout title="Sobre a Casa Dantas | Tradição desde 1973" description="Conheça a história da Casa Dantas, loja tradicional de calçados em Quixadá-CE desde maio de 1973.">
-  <section class="py-16 sm:py-24">
-    <div class="container-page max-w-4xl">
-      <span class="eyebrow">Nossa história</span>
-      <h1 class="mt-5 text-4xl leading-tight text-dantas-navy sm:text-6xl">Desde maio de 1973, seus pés sempre na moda.</h1>
-      <p class="mt-6 text-lg leading-8 text-dantas-ink/75">A Casa Dantas nasceu no centro de Quixadá com um compromisso simples: oferecer variedade, conforto e atendimento próximo para as famílias da cidade e de todo o Sertão Central.</p>
+  <section class="py-12 sm:py-20">
+    <div class="container-page grid items-center gap-8 lg:grid-cols-[1.15fr_.85fr]">
+      <div>
+        <span class="eyebrow">Nossa história</span>
+        <h1 class="mt-4 text-4xl leading-tight text-dantas-navy sm:mt-5 sm:text-6xl">Desde maio de 1973, seus pés sempre na moda.</h1>
+        <p class="mt-5 text-base leading-7 text-dantas-ink/75 sm:mt-6 sm:text-lg sm:leading-8">A Casa Dantas nasceu no centro de Quixadá com um compromisso simples: oferecer variedade, conforto e atendimento próximo para as famílias da cidade e de todo o Sertão Central.</p>
+      </div>
+      <div class="flex justify-center lg:justify-end">
+        <Logo variant="showcase" interactive class="h-44 w-[201px] sm:h-52 sm:w-[238px]" />
+      </div>
     </div>
   </section>
   <section class="pb-20">
