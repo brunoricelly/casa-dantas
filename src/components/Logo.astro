@@ -1,0 +1,20 @@
+---
+interface Props { class?: string; title?: string }
+const { class: cls = '', title = 'Casa Dantas' } = Astro.props;
+---
+<svg class={cls} viewBox="0 0 120 100" role="img" aria-label={title} xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <mask id="cd-behind" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="120">
+      <rect x="-10" y="-10" width="140" height="120" fill="#fff"/>
+      <path d="M30 18H56C76 18 90 32 90 50S76 82 56 82H30Z" transform="skewX(-12) translate(10 0)" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+    </mask>
+    <clipPath id="cd-front"><rect x="-10" y="56" width="140" height="60"/></clipPath>
+  </defs>
+  <g transform="rotate(-14 60 54)">
+    <ellipse class="logo-orbit" pathLength="1" cx="60" cy="54" rx="56" ry="19" fill="none" stroke="#F22D38" stroke-width="6.5" mask="url(#cd-behind)"/>
+  </g>
+  <path fill="#393B91" fill-rule="evenodd" transform="skewX(-12) translate(10 0)" d="M30 18H56C76 18 90 32 90 50S76 82 56 82H30ZM44 31V69H55C67 69 76 61 76 50S67 31 55 31Z"/>
+  <g transform="rotate(-14 60 54)" clip-path="url(#cd-front)">
+    <ellipse cx="60" cy="54" rx="56" ry="19" fill="none" stroke="#F22D38" stroke-width="6.5"/>
+  </g>
+</svg>
