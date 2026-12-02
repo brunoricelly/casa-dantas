@@ -20,7 +20,7 @@ const featured = await getCatalogProducts(6);
         <p class="mt-4 text-lg leading-8 text-slate-600">Explore nosso catálogo e faça sua lista para consultar com nossas vendedoras pelo WhatsApp.</p>
       </div>
       <div class="mt-10">
-        <ProductCatalog client:load products={featured} />
+        <ProductCatalog client:visible products={featured} />
       </div>
       <div class="mt-8 text-center">
         <a href="/catalogo" class="btn-primary">Ver catálogo completo</a>

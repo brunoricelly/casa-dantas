@@ -25,7 +25,7 @@ const msg = encodeURIComponent('Olá, Casa Dantas! Vi o site e quero ver os mode
     </div>
     <div class="relative mx-auto grid w-full max-w-xl grid-cols-6 grid-rows-[auto_auto] gap-3 pb-14 sm:pb-0" data-reveal style="--i:2">
       <a href={main.href} class="group relative col-span-4 row-span-2 overflow-hidden rounded-2xl bg-white shadow-soft">
-        <img src={main.srcLg} alt="" width="480" height="480" fetchpriority="high" class="aspect-[4/5] h-full w-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+        <img src={main.src} srcset={`${main.src} 640w, ${main.srcLg} 960w`} sizes="(max-width: 640px) 60vw, 480px" alt="" width="480" height="480" fetchpriority="high" class="aspect-[4/5] h-full w-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
         <span class="sr-only">{main.name}</span>
       </a>
       {rest.slice(0, 2).map((s) => (
