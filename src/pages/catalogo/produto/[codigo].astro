@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { site } from '@/data/site';
 import ProductCatalog from '@/components/ProductCatalog';
 import { getCatalogProductByCode } from '@/utils/catalog';
 
@@ -13,12 +14,45 @@ if (!product || product.sku !== codigo) {
 }
 
 const canonical = `/catalogo/produto/${encodeURIComponent(product.sku)}`;
+const productUrl = new URL(canonical, site.domain).toString();
+const abs = (u: string) => new URL(u, site.domain).toString();
+const imgs = (product.images?.length ? product.images : [product.image]).filter((u) => u && !u.includes('placeholder'));
+const jsonLd = [
+  {
+    '@type': 'Product',
+    name: product.name,
+    sku: product.sku,
+    mpn: product.sku,
+    brand: { '@type': 'Brand', name: product.brand },
+    category: product.category,
+    description: `${product.name} — Ref. ${product.sku}. ${product.specs || ''}`.trim(),
+    image: imgs.map(abs),
+    url: productUrl,
+    offers: {
+      '@type': 'Offer',
+      url: productUrl,
+      availability: 'https://schema.org/InStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@type': 'Organization', name: site.name },
+    },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: 'Catálogo', item: abs('/catalogo') },
+      { '@type': 'ListItem', position: 3, name: product.name, item: productUrl },
+    ],
+  },
+];
 ---
 <BaseLayout
   title={`${product.name} | Casa Dantas Quixadá`}
   description={`${product.name} — Ref. ${product.sku}. Confira fotos e informações no catálogo Casa Dantas.`}
   image={product.image}
   canonical={canonical}
+  jsonLd={jsonLd}
+  ogType="product"
 >
   <section class="py-12 sm:py-16">
     <div class="container-page">

@@ -11,6 +11,8 @@ interface Props {
   description?: string;
   image?: string;
   canonical?: string;
+  jsonLd?: Record<string, unknown>[];
+  ogType?: string;
 }
 
 const {
@@ -18,6 +20,8 @@ const {
   description = site.description,
   image = '/og-casa-dantas.png',
   canonical = Astro.url.pathname,
+  jsonLd = [],
+  ogType = 'website',
 } = Astro.props;
 const canonicalUrl = new URL(canonical, site.domain).toString();
 ---
@@ -34,12 +38,16 @@ const canonicalUrl = new URL(canonical, site.domain).toString();
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#FAF8F5" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={new URL(image, site.domain).toString()} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    {jsonLd.map((d) => <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...d })} />)}
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'ShoeStore',

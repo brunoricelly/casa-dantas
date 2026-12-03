@@ -1,11 +1,18 @@
 import { defineMiddleware } from 'astro:middleware';
 import { getSession } from './utils/auth';
 
-export const onRequest = defineMiddleware(async (context, next) => {
+export const onRequest = defineMiddleware(async (context, nextRaw) => {
+  const next = async () => {
+    const res = await nextRaw();
+    if (context.url.pathname.startsWith('/admin')) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return res;
+  };
   const { pathname } = context.url;
 
   if (!pathname.startsWith('/admin')) {
-    return next();
+    const res = await nextRaw();
+    if (pathname.startsWith('/api/')) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return res;
   }
 
   const session = await getSession(context.cookies);
