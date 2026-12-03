@@ -1,20 +1,23 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { posts } from '@/data/posts';
 ---
-<BaseLayout title="Blog | Casa Dantas" description="Dicas de moda, conforto e calçados da Casa Dantas.">
-  <section class="py-16 sm:py-20">
+<BaseLayout title="Blog | Dicas de calçados e moda em Quixadá | Casa Dantas" description="Dicas de moda, conforto e calçados da Casa Dantas, loja tradicional de Quixadá-CE desde 1973.">
+  <section class="py-12 sm:py-20">
     <div class="container-page">
       <span class="eyebrow">Blog & dicas</span>
       <h1 class="mt-5 text-4xl text-dantas-navy sm:text-5xl">Moda, conforto e novidades para seus pés.</h1>
     </div>
   </section>
   <section class="pb-20">
-    <div class="container-page grid gap-6 md:grid-cols-3">
-      <a class="card p-7 transition hover:-translate-y-0.5" href="/blog/tendencias-calcados-2026">
-        <p class="text-xs font-bold uppercase tracking-[0.2em] text-dantas-terracota">Tendências</p>
-        <h2 class="mt-3 text-2xl text-dantas-navy">Como escolher calçados versáteis para sua rotina</h2>
-        <p class="mt-3 leading-7 text-dantas-ink/70">Dicas para combinar conforto, durabilidade e estilo.</p>
-      </a>
+    <div class="container-page grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {posts.map((p) => (
+        <a class="card p-7 transition hover:-translate-y-0.5" href={`/blog/${p.slug}`}>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-dantas-terracota">{p.tag}</p>
+          <h2 class="mt-3 text-2xl text-dantas-navy">{p.title}</h2>
+          <p class="mt-3 leading-7 text-dantas-ink/70">{p.description}</p>
+        </a>
+      ))}
     </div>
   </section>
 </BaseLayout>

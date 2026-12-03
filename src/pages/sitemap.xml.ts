@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { and, eq, sql } from 'drizzle-orm';
 import { site } from '@/data/site';
+import { categories } from '@/data/categories';
+import { posts } from '@/data/posts';
 import { db } from '../db';
 import { products } from '../db/schema';
 
@@ -16,7 +18,8 @@ export const GET: APIRoute = async () => {
     ['/sobre', '0.6', 'monthly'],
     ['/contato', '0.6', 'monthly'],
     ['/blog', '0.6', 'weekly'],
-    ['/blog/tendencias-calcados-2026', '0.5', 'monthly'],
+    ...posts.map((p): [string, string, string] => [`/blog/${p.slug}`, '0.5', 'monthly']),
+    ...categories.map((c): [string, string, string] => [`/categoria/${c.slug}`, '0.8', 'weekly']),
   ];
 
   let rows: { codigo: string }[] = [];

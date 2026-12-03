@@ -27,7 +27,7 @@ const list = [
     <div class="no-scrollbar -mx-4 mt-7 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
       {list.map((c, i) => (
         <a
-          href={`/catalogo?categoria=${c.slug}`}
+          href={`/categoria/${c.slug}`}
           data-reveal
           style={`--i:${i}`}
           class="group flex w-[68vw] max-w-[240px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-dantas-indigo/12 bg-white p-3.5 shadow-soft transition-transform duration-200 active:scale-[0.98] sm:w-auto sm:max-w-none sm:hover:-translate-y-1"

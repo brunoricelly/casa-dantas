@@ -1,0 +1,35 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProductCatalog from '@/components/ProductCatalog';
+import { categories } from '@/data/categories';
+import { site } from '@/data/site';
+
+export function getStaticPaths() {
+  return categories.map((c) => ({ params: { slug: c.slug } }));
+}
+
+const cat = categories.find((c) => c.slug === Astro.params.slug)! as (typeof categories)[number] & { seoTitle: string; seoText: string };
+const jsonLd = [{
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Início', item: site.domain + '/' },
+    { '@type': 'ListItem', position: 2, name: 'Catálogo', item: site.domain + '/catalogo' },
+    { '@type': 'ListItem', position: 3, name: cat.name, item: `${site.domain}/categoria/${cat.slug}` },
+  ],
+}];
+---
+<BaseLayout title={`${cat.seoTitle} | Casa Dantas`} description={`${cat.seoText} Consulte no WhatsApp.`} canonical={`/categoria/${cat.slug}`} jsonLd={jsonLd}>
+  <section class="pt-8 pb-6 sm:py-14">
+    <div class="container-page">
+      <a class="text-sm font-bold text-dantas-indigo hover:underline" href="/catalogo">← Catálogo completo</a>
+      <h1 class="mt-4 max-w-3xl text-4xl leading-tight text-dantas-navy sm:text-5xl">{cat.seoTitle}</h1>
+      <p class="mt-3 max-w-2xl text-base leading-7 text-dantas-ink/75 sm:text-lg sm:leading-8">{cat.seoText} Loja tradicional desde 1973, na Rua Francisco Enéas de Lima, 1891, Centro.</p>
+    </div>
+  </section>
+  <section class="pb-28 sm:pb-20">
+    <div class="container-page">
+      <h2 class="sr-only">Produtos</h2>
+      <ProductCatalog client:load initialCategory={cat.slug} />
+    </div>
+  </section>
+</BaseLayout>

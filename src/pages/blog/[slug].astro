@@ -1,0 +1,41 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { posts, getPost } from '@/data/posts';
+import { site } from '@/data/site';
+
+export function getStaticPaths() {
+  return posts.map((p) => ({ params: { slug: p.slug } }));
+}
+
+const post = getPost(Astro.params.slug!)!;
+const url = `${site.domain}/blog/${post.slug}`;
+const jsonLd = [
+  {
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.description,
+    datePublished: post.date,
+    dateModified: post.date,
+    inLanguage: 'pt-BR',
+    mainEntityOfPage: url,
+    image: `${site.domain}/og-casa-dantas.png`,
+    author: { '@type': 'Organization', name: site.name },
+    publisher: { '@type': 'Organization', name: site.name, logo: { '@type': 'ImageObject', url: `${site.domain}/favicon-512x512.png` } },
+  },
+];
+---
+<BaseLayout title={`${post.title} | Casa Dantas`} description={post.description} canonical={`/blog/${post.slug}`} jsonLd={jsonLd} ogType="article">
+  <article class="container-page max-w-3xl py-12 sm:py-20">
+    <a href="/blog" class="text-sm font-bold text-dantas-indigo hover:underline">← Voltar ao blog</a>
+    <p class="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-dantas-terracota">{post.tag}</p>
+    <h1 class="mt-3 text-3xl leading-tight text-dantas-navy sm:text-5xl">{post.title}</h1>
+    <p class="mt-5 text-lg leading-8 text-dantas-ink/75">{post.intro}</p>
+    <div class="mt-8 space-y-6 text-base leading-8 text-dantas-ink/80">
+      {post.sections.map((s) => (<>
+        <h2 class="text-2xl text-dantas-navy">{s.h}</h2>
+        {s.p.map((t) => <p>{t}</p>)}
+      </>))}
+    </div>
+    <a href={post.cta.href} class="mt-10 inline-flex min-h-12 items-center rounded-full bg-dantas-indigo px-6 py-3 font-bold text-white">{post.cta.label}</a>
+  </article>
+</BaseLayout>
